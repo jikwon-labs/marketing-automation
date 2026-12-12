@@ -28,6 +28,7 @@ SNS 대행사가 하는 일은 한 줄로 줄이면 이렇다. 설문으로 브�
 
 - `docs/research/agency-operations.md` — SNS 대행사 운영 방식 조사 보고서(2026년 12월). 모든 설계 문서의 근거.
 - `docs/research/notes/` — 보고서의 원재료인 분야별 조사 노트 6개(업무 흐름, 조직·가격, 도구·API, 광고·인플루언서, 지표·AI, 국내 시장).
+- `docs/research/notes/feature_references.md` — 기능 레퍼런스 조사(2026-12-13). 경쟁 도구·오픈소스에서 가져올 기능과 뺄 기능, Meta API 사실 정정(릴스 음악 등).
 
 결정
 

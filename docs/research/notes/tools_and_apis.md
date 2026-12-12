@@ -165,6 +165,8 @@ A professional (business or creator) account can publish images, videos, carouse
 - Exact rate limits for private replies to comments.
 - Whether music, product tags or collaborators can be set when publishing Reels through the API. The Collaborative Media API (Apr 2026) suggests partial collaborator support, but its details weren't fetched.
 
+Correction (2026-12-13): two of these gaps were answered later; the text above is left as it was at research time. Private replies: one DM per comment, within 7 days of the comment, permission `instagram_manage_messages` ([private replies](https://developers.facebook.com/docs/instagram-platform/private-replies/)). Music: the Instagram Audio API adds a track to a Reels container via `audio_configuration` (`audio_id`), but only with Facebook Login or the unified login, not Instagram Login ([Audio API](https://developers.facebook.com/docs/instagram-platform/content-publishing/audio-api/)). Details and sources: `docs/research/notes/feature_references.md`.
+
 ## 5. Threads API: publishing, replies, insights, keyword search, limits, unsupported features
 
 ### Takeaway
@@ -222,6 +224,8 @@ The repeated complaints are high per-seat cost (especially for adding collaborat
 ### Inferences
 - Some old complaints, such as no carousel or Stories auto-publish, are now fixed by the API (Q4). Others remain hard limits: shopping tags, filters, music on publish, hashtag search scale and DM initiation.
 - Two gaps an automation product could fill: reliable publish confirmation with failure alerts, and pricing that doesn't charge per collaborator or per client seat. Both are inferred from review themes.
+
+Correction (2026-12-13): "music on publish" is not a hard limit. Reels can carry music through the Instagram Audio API with Facebook Login or the unified login (not Instagram Login). See the correction at the end of section 4 and `docs/research/notes/feature_references.md`.
 
 ### Gaps
 - No Reddit (r/socialmedia, r/marketing) threads were retrieved; search returned aggregators only.

@@ -52,6 +52,8 @@ Research date: 2026-12-07. Region labels: [Global], [US], [Korea]. Most tool, be
 - No Korean source on Meta ad operations (local CPM levels, Korean agency tool use) was found.
 - No later-2026 data on Threads ad performance or ad load.
 
+Correction (2026-12-13): the Ads MCP gap above was answered later; the text is left as it was at research time. Meta's overview groups the tools into seven categories: reporting and insights; creating and managing campaigns, ad sets and ads; catalogs; signals; troubleshooting; A/B tests and conversion lift studies; activity history. Managing other people's ad accounts needs Advanced Access to `ads_mcp_management`, and the server does not cover organic posting. Sources: [Ads MCP overview](https://developers.facebook.com/documentation/ads-commerce/ads-ai-connectors/ads-mcp-server/ads-mcp-server-overview), [Meta blog, 2026-07-16](https://developers.facebook.com/blog/post/2026/07/16/meta-ads-mcp-server/). Details: `docs/research/notes/feature_references.md`.
+
 ## 2. Influencer marketing: discovery, vetting, outreach, contracts, approval, disclosure, tracking, payment, reporting
 
 ### Takeaway

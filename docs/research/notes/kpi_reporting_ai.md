@@ -45,6 +45,8 @@ Instagram reporting now centers on views (which replaced impressions and plays),
 - I found no primary 2025-2026 survey listing which KPIs agencies actually put in client reports (share of voice and sentiment adoption rates in particular).
 - I did not verify a Threads `shares` metric. Some third-party tools list it, but the official reference I saw doesn't.
 
+Correction (2026-12-13): Meta's official Threads sample app requests a `shares` field in its insights call ([fbsamples/threads_api](https://github.com/fbsamples/threads_api) `src/index.js:67`, code evidence). So the Inferences line above that says Threads lacks shares, and the gap on `shares`, are out of date; the text is left as it was at research time. Details: `docs/research/notes/feature_references.md`.
+
 ## 2. Report structure, cadence, white-label, and time spent
 
 ### Takeaway
