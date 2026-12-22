@@ -1,6 +1,6 @@
-# marketing-automation
+# 모락(Morak)
 
-인스타그램·스레드 마케팅 자동화 웹 서비스. Next.js + Supabase 로 만든다(DECISIONS 4차). 실행 방법과 문서 지도는 `README.md` 에 있다. Next.js 코드를 쓰기 전에 `AGENTS.md` 를 본다.
+모락은 인스타그램·스레드 마케팅을 자동화하는 웹 서비스다. 영문 이름은 Morak, GitHub 저장소는 `jikwon-labs/morak` 이다(DECISIONS 7차 61번). Next.js + Supabase 로 만든다(DECISIONS 4차). 실행 방법과 문서 지도는 `README.md` 에 있다. Next.js 코드를 쓰기 전에 `AGENTS.md` 를 본다.
 
 ## 규칙
 
