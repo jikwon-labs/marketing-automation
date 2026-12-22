@@ -29,6 +29,8 @@ const image = z.union([z.literal(""), z.string().regex(/^\/media\/[a-f0-9-]{36}$
 const content = z.object({
   text: z.string().max(6000),
   image,
+  images: z.array(z.object({ image: z.string().regex(/^\/media\/[a-f0-9-]{36}$/), alt: z.string().max(500) })).max(20).optional(),
+  video: z.uuid().optional(),
   channel: z.enum(channels),
   date: z.iso.date(),
   time: z.iso.time({ precision: -1 }),
@@ -61,12 +63,24 @@ async function verifyImage(sql: Tx, id: string, url: string) {
       "이미지를 다시 등록해 주세요.",
     );
 }
+async function verifyMedia(sql: Tx, id: string, c: Content) {
+  await verifyImage(sql, id, c.image);
+  if (c.images?.length) {
+    ensure(c.image === c.images[0].image && c.alt === c.images[0].alt);
+    for (const item of c.images.slice(1)) await verifyImage(sql, id, item.image);
+  }
+  if (c.video) {
+    ensure(!c.image && !c.images?.length);
+    ensure((await sql`select 1 from private.video where brand=${id} and id=${c.video} and ready`).length,
+      "동영상 업로드를 확인해 주세요.");
+  }
+}
 export async function autosave(id: string, data: Content) {
   const { userId } = await requireUser();
   return db().begin(async (sql) => {
     if (!(await access(sql, z.uuid().parse(id), userId))) return false;
     const c = content.parse(data);
-    await verifyImage(sql, id, c.image);
+    await verifyMedia(sql, id, c);
     await sql`insert into private.personal(brand,person,draft) values(${id},${userId},${JSON.stringify(c)}::text::jsonb) on conflict(brand,person) do update set draft=excluded.draft`;
     return true;
   });
@@ -154,10 +168,10 @@ export async function change(id: string, version: number, op: string, form: Form
         if (!account && p.status === "예약") message = "일정을 저장했습니다. 계정 연결 후 캘린더에서 다시 승인해 주세요.";
       }
       if (editing) {
-        const c = content.parse(JSON.parse(get("content", 12000)));
+        const c = content.parse(JSON.parse(get("content", 36000)));
         if (c.channel === "인스타그램") delete c.thread;
         if (c.thread?.story) ensure(process.env.THREADS_EXTRAS === "1", "스토리 공유에 필요한 추가 기능 설정을 확인해 주세요.");
-        await verifyImage(sql, id, c.image);
+        await verifyMedia(sql, id, c);
         ensure(c.text.trim(), "내용을 입력해 주세요.");
         if (!key && version !== current && !s.posts.some((q) => q.status === "예약" && sameSlot(q, c)))
           throw new InputError("팀에서 변경한 내용이 있습니다. 게시할 계정을 다시 확인해 주세요.");
@@ -190,7 +204,7 @@ export async function change(id: string, version: number, op: string, form: Form
               ),
             );
         }
-        Object.assign(p, c);
+        Object.assign(p, c, { images: c.images, video: c.video, container: undefined, containerAt: undefined });
         p.retryAt = undefined;
         p.attempts = 0;
         if (op === "초안 저장") {

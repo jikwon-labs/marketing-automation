@@ -27,7 +27,7 @@ export type ThreadOptions = {
   story?: boolean;
   reply?: "everyone" | "accounts_you_follow" | "mentioned_only";
 };
-export type Content = Slot & { thread?: ThreadOptions; text: string; image: string; alt: string; kind: string; ai: boolean };
+export type Content = Slot & { images?: { image: string; alt: string }[]; video?: string; thread?: ThreadOptions; text: string; image: string; alt: string; kind: string; ai: boolean };
 export type Post = Content & {
   id: string;
   status: "초안" | "제외" | "예약" | "게시 중" | "실패" | "확인 불가" | "게시됨" | "직접 하기";
@@ -42,6 +42,8 @@ export type Post = Content & {
   published?: string;
   remote?: string;
   started?: string;
+  container?: string;
+  containerAt?: number;
   attempts?: number;
   retryAt?: number;
   snapshot?: Metrics;
@@ -64,6 +66,7 @@ export type Note = {
 export type Notice = { id: string; mailEvent?: string; topic: string; text: string; at: string; page: string };
 export const topics = ["초안", "예약", "게시", "성과", "소재", "조언", "계정"];
 export type Studio = {
+  ages?: Partial<Record<Provider, { rows: Row[]; reason?: string }>>;
   logo?: string;
   brandColor?: string;
   typeface?: string;

@@ -18,6 +18,7 @@ import {
 } from "./studio";
 import { generate, note, observation, report } from "./planner";
 import { WEEKDAYS } from "./cadence";
+import { syncAds } from "./ads-worker";
 import { readFeed } from "./feeds";
 import {
   type Connection,
@@ -447,6 +448,7 @@ export async function runProject(brand: string) {
   for (let i = 0; i < 4; i++) if (!(await deliver(brand))) break;
   await refresh(brand);
   await sendMail(brand);
+  await syncAds(brand);
 }
 export async function work() {
   const sql = db();

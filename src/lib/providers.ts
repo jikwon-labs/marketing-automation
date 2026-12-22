@@ -11,7 +11,7 @@ const perms = {
   ga4: "https://www.googleapis.com/auth/analytics.readonly",
   gsc: "https://www.googleapis.com/auth/webmasters.readonly",
 };
-function config(p: Provider) {
+export function config(p: Provider) {
   const key = isGoogle(p) ? "GOOGLE" : p.toUpperCase();
   const instagram = p === "instagram";
   const base = instagram ? "https://graph.instagram.com" : "https://graph.threads.com";
@@ -62,7 +62,7 @@ export function seal(tokens: Tokens, context: string) {
   const encrypted = Buffer.concat([cipher.update(JSON.stringify(tokens)), cipher.final()]);
   return Buffer.concat([iv, cipher.getAuthTag(), encrypted]).toString("base64");
 }
-function open(encoded: string, context: string): Tokens {
+export function open(encoded: string, context: string): Tokens {
   const bytes = Buffer.from(encoded, "base64");
   const decipher = createDecipheriv("aes-256-gcm", Buffer.from(process.env.TOKEN_KEY!, "hex"), bytes.subarray(0, 12));
   decipher.setAAD(Buffer.from(context));
@@ -78,14 +78,14 @@ export class ApiError extends Error {
     super("API " + status);
   }
 }
-async function api(url: string, init: RequestInit = {}) {
+export async function api(url: string, init: RequestInit = {}) {
   const r = await fetch(url, { ...init, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(12000) });
   const result = await r.json().catch(() => null);
   if (!r.ok || result?.error) throw new ApiError(r.status, Number(r.headers.get("retry-after")) || 900, result?.error?.code);
   if (!result) throw Error("응답을 읽을 수 없습니다.");
   return result;
 }
-function get(url: string, access: string, params: Record<string, string> = {}) {
+export function get(url: string, access: string, params: Record<string, string> = {}) {
   return api(url + "?" + new URLSearchParams(params), { headers: { Authorization: "Bearer " + access } });
 }
 export async function exchange(p: Provider, code: string) {

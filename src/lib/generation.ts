@@ -5,17 +5,8 @@ import { access, db, save, studio } from "./db";
 import { advise, ensure, generate, note, remake } from "./planner";
 import { notify, type Content, type Post, type Studio } from "./studio";
 
-export const generationActions = [
-  "시작",
-  "일주일 초안",
-  "소재로 만들기",
-  "다시 쓰기",
-  "검색어로 만들기",
-  "다시 만들기",
-  "모두 다시 만들기",
-  "질문",
-];
-
+import { chargeAI, generationActions } from "./quota";
+export { generationActions } from "./quota";
 type Request = {
   id: string;
   version: number;
@@ -40,12 +31,8 @@ export async function runGeneration({ id, version, user, op, key, text, reason, 
     ensure(b && (op !== "시작" || b.owner), "이 프로젝트에서 해당 작업을 할 권한이 없습니다.");
     const { s, version: current } = await studio(sql, id);
     ensure(current === version, conflict);
-    const [usage] = await sql`select count(*)::int as n from private.activity
-      where brand=${id} and at>now()-interval '1 hour' and action=any(${sql.array([...generationActions, "생성 요청"])})`;
-    ensure(usage.n < 30, "프로젝트당 한 시간에 30회까지 생성할 수 있습니다.");
-    const [request] = await sql`insert into private.activity (brand,person,action,detail)
-      values(${id},${user},'생성 요청',${JSON.stringify({ op, key })}::text::jsonb) returning id`;
-    return { b, s, request: request.id };
+    const request = await chargeAI(sql, id, user, op, key);
+    return { b, s, request };
   });
 
   // 외부 응답을 기다리는 동안 다른 사용자의 저장과 예약 게시가 진행될 수 있다.

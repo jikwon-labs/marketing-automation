@@ -1,5 +1,6 @@
 "use client";
-import { Campaigns, InboxPage } from "./operations";
+import { Campaigns } from "./campaigns";
+import { InboxPage } from "./inbox-page";
 import {
   MessagesSquare,
   Megaphone,
