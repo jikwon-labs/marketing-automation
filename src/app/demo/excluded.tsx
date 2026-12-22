@@ -15,7 +15,7 @@ export function ExcludedPosts() {
   return (
     <>
       <h1 className="px-1 text-xl font-semibold">제외한 콘텐츠 {excluded.length}개</h1>
-      <p className="mt-1.5 px-1 text-muted">AI가 새 초안을 만들 때 제외한 콘텐츠와 사유를 함께 확인합니다.</p>
+      <p className="mt-1.5 px-1 text-muted">AI가 새 초안을 만들 때 제외한 글과 제외 이유를 참고합니다.</p>
       {excluded.length > 0 && (
         <ul className="mt-5 divide-y divide-line border-y border-line">
           {excluded.map((post) => (
@@ -33,9 +33,9 @@ export function ExcludedPosts() {
                   <DraftProgress done={demo.rewrites[post.id] === "done"} makingLabel="다시 쓰고 있어요" className="min-h-11 sm:min-h-8" />
                 )}
                 {post.revised && !demo.rewrites[post.id] && (
-                  <button type="button" aria-label={`${post.approach} 사유 반영해 다시 쓰기`} onClick={() => rewrite(post)} className={`${quietButton} gap-1.5`}>
+                  <button type="button" aria-label={`${post.approach} 제외 이유를 반영해 다시 쓰기`} onClick={() => rewrite(post)} className={`${quietButton} gap-1.5`}>
                     <Sparkles aria-hidden className="size-4" />
-                    사유 반영해 다시 쓰기
+                    제외 이유를 반영해 다시 쓰기
                   </button>
                 )}
                 <button

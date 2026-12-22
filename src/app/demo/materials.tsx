@@ -23,7 +23,7 @@ export function Materials() {
   return (
     <>
       <h1 className="px-1 text-xl font-semibold">소재함</h1>
-      <p className="mt-1.5 px-1 text-muted">개발하면서 남긴 메모와 스크린샷을 AI가 홍보 콘텐츠로 만들어 드려요.</p>
+      <p className="mt-1.5 px-1 text-muted">개발하면서 남긴 메모와 스크린샷으로 AI가 홍보 글 초안을 만들어요.</p>
       <form
         onSubmit={(event) => {
           event.preventDefault();

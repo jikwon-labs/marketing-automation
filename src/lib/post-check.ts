@@ -31,7 +31,7 @@ export function checkPost(channel: Channel, text: string, hasImage: boolean): Po
   if (!text.trim()) return [];
   const issues: PostIssue[] = [];
   const over = postLength(channel, text) - POST_LIMITS[channel].length;
-  if (over > 0) issues.push({ message: `글자 수가 ${over.toLocaleString()}자 초과되었습니다.` });
+  if (over > 0) issues.push({ message: `글자 수가 ${over.toLocaleString()}자 초과됐습니다.` });
 
   if (channel === "스레드") {
     const links = count(text, /(?:https?:\/\/|www\.)[^\s]+/gi);

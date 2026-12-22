@@ -152,7 +152,7 @@ describe.runIf(process.env.TEST_LOCAL_DB === "1")("예약과 생성 작업", () 
     });
     vi.stubGlobal("fetch", generate);
     const request = { id, user, op: "질문", text: "시간", channel: "스레드" as const, key: "", reason: "", version: 1 };
-    await expect(runGeneration(request)).rejects.toThrow("프로젝트가 변경");
+    await expect(runGeneration(request)).rejects.toThrow("프로젝트 내용이 바뀌");
     expect((await read(id)).s.banned).toBe("다른 탭의 수정");
     expect(generate).toHaveBeenCalledTimes(1);
     await db()`insert into private.activity(brand,person,action) select ${id},${user},'질문' from generate_series(1,29)`;

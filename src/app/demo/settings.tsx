@@ -97,12 +97,12 @@ function ProjectFields() {
         className={`${field} field-sizing-content block min-h-24 resize-none leading-relaxed`}
       />
       <div className="flex flex-wrap items-center gap-2">
-        <Segment label="콘텐츠 톤" options={MOODS} value={project.mood as (typeof MOODS)[number]} onChange={(mood) => edit({ mood })} />
+        <Segment label="말투" options={MOODS} value={project.mood as (typeof MOODS)[number]} onChange={(mood) => edit({ mood })} />
         <button type="submit" className={`${primaryButton} ml-auto`}>
           저장
         </button>
       </div>
-      <p role="status" className="empty:hidden">{saved ? "저장되었습니다. 다음 콘텐츠부터 반영됩니다." : ""}</p>
+      <p role="status" className="empty:hidden">{saved ? "저장했습니다. 다음 초안부터 반영합니다." : ""}</p>
     </form>
   );
 }
@@ -206,7 +206,7 @@ function Tracking() {
           {checked && (
             <>
               <Check aria-hidden className="size-4 text-ok" />
-              테스트 가입 1건이 확인되었습니다.
+              테스트 가입 1건을 확인했습니다.
             </>
           )}
         </p>

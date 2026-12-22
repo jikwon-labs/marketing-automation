@@ -11,8 +11,8 @@ export function InboxPage() {
   const urgent = inbox.filter((i) => i.category === "불만" && !i.resolved && now - Date.parse(i.created) < day).length;
   return (
     <>
-      <h1 className={title}>소통 통합함</h1>
-      <p className={muted}>댓글, 답글, 멘션과 DM을 모읍니다. 답변은 확인 후 해당 채널에서 직접 보내세요.</p>
+      <h1 className={title}>댓글·메시지</h1>
+      <p className={muted}>댓글, 답글, 멘션, DM을 모아 볼 수 있습니다. 답변은 내용을 확인한 후 해당 SNS에서 직접 보내 주세요.</p>
       {brand.owner && (
         <details className={panel}>
           <summary className="cursor-pointer">인스타그램 키워드 비공개 답장 · {s.rule ? "켜짐" : "꺼짐"}</summary>
@@ -28,11 +28,11 @@ export function InboxPage() {
               <input className={field} name="kind" placeholder="예: 가이드 요청" maxLength={60} required />
               <textarea className={field} name="text" maxLength={500} required placeholder="비공개 답장 문구" />
               <label className={row}>
-                <input name="approve" type="checkbox" required />이 문구의 자동 전송에 동의합니다.
+                <input name="approve" type="checkbox" required />이 문구를 자동으로 보내는 데 동의합니다.
               </label>
             </Form>
           ) : (
-            <p>웹훅과 메시지 권한을 연결해야 사용할 수 있습니다.</p>
+            <p>웹훅을 설정하고 메시지 권한을 허용해야 사용할 수 있습니다.</p>
           )}
         </details>
       )}
@@ -40,7 +40,7 @@ export function InboxPage() {
         <section className={panel}>
           <h2 className="text-danger">최근 하루 불만 {urgent}건 · 원인을 확인해 주세요.</h2>
           <p>
-            공지 초안 · {brand.name} 이용 중 겪으신 불편에 대해 확인 중입니다. 확인한 내용과 조치 일정을 이곳에 공유하겠습니다.
+            공지 초안 · {brand.name} 불편을 드려 죄송합니다. 원인을 확인 중입니다. 확인되는 대로 상황과 조치 일정을 안내하겠습니다.
           </p>
           {brand.owner && !s.paused && (
             <Action op="일시정지" danger>
@@ -69,7 +69,7 @@ export function InboxPage() {
                 : i.kind === "DM"
                   ? hours >= 24
                     ? "24시간 경과"
-                    : "응답 가능 시간 약 " + (24 - hours) + "시간 남음"
+                    : "답변 가능 시간 약 " + (24 - hours) + "시간 남음"
                   : hours + "시간 경과"}
             </p>
             <p className="whitespace-pre-wrap">{i.body}</p>
@@ -85,7 +85,7 @@ export function InboxPage() {
               ))}
             {!i.resolved && (
               <Form op="답글 저장" data={{ id: i.id }} button="답글 초안 저장">
-                <textarea className={field} name="text" defaultValue={i.reply} aria-label="답글 초안" required />
+                <textarea className={field} name="text" defaultValue={i.reply} aria-label="답글 초안" placeholder="문의 내용을 확인하고 직접 답변을 작성해 주세요." required />
               </Form>
             )}
             <div className={row}>
@@ -120,7 +120,7 @@ export function Campaigns() {
     <>
       <h1 className={title}>광고와 협업</h1>
       <p className={muted}>
-        광고 관리자에서 확인한 지출과 성과를 기록합니다. 예산 경고와 중단 권고는 이 프로젝트에서만 보입니다.
+        광고 관리자에서 확인한 지출과 성과를 기록하세요. 예산 경고와 중단 안내는 이 프로젝트에서만 볼 수 있습니다.
       </p>
       {brand.owner && (
         <section className={panel}>
@@ -132,7 +132,7 @@ export function Campaigns() {
           </Form>
         </section>
       )}
-      <h2>부스트 검토 후보 · 72시간 답글 기준</h2>
+      <h2>광고 추천 게시물 · 게시 후 72시간 답글 기준</h2>
       {!picks.length && <p className={muted}>비교할 게시물이 없습니다.</p>}
       {picks.map((p) => (
         <p key={p.id}>
@@ -142,7 +142,7 @@ export function Campaigns() {
       {brand.owner && (
         <details className={panel}>
           <summary className="cursor-pointer">광고 계획 추가</summary>
-          <Form op="광고 계획" reset button="일시정지 상태로 추가">
+          <Form op="광고 계획" reset button="광고를 집행하지 않은 상태로 추가">
             <input className={field} name="text" placeholder="캠페인 이름" required />
             <label>
               하루 예산 (원)
@@ -183,7 +183,7 @@ export function Campaigns() {
                 </label>
               </Form>
               <Action op="상태 전환" data={{ id: a.id }}>
-                {a.active ? "정지로 기록" : "집행 중으로 기록"}
+                {a.active ? "광고 중단으로 표시" : "광고 집행으로 표시"}
               </Action>
             </>
           )}
@@ -211,7 +211,7 @@ export function Campaigns() {
                 <option key={t}>{t}</option>
               ))}
             </select>
-            <textarea name="text" defaultValue={c.text} className={field} placeholder="게시한 본문으로 광고 표시 확인" />
+            <textarea name="text" defaultValue={c.text} className={field} placeholder="게시물의 광고 표시 확인" />
           </Form>
           {c.text && !/광고|협찬/.test(c.text.split("\n")[0]) && (
             <p className="text-warn">첫 줄에 광고·협찬 표시가 있는지 확인해 주세요.</p>

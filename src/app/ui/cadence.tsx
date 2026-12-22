@@ -81,7 +81,7 @@ export function CadenceFields({ cadence, set }: { cadence: Cadence; set: (fields
       <p role="status" className="mt-4">
         {total
           ? `매주 ${cadence.draftDay}요일에 다음 일주일 치 초안 ${total}개를 만듭니다. 반응이 좋았던 유형 ${proven}개, 새로운 유형 ${fresh}개입니다.`
-          : "초안을 자동으로 만들지 않습니다. 소재함이나 직접 작성으로 올릴 수 있어요."}
+          : "초안은 자동으로 만들지 않습니다. 소재함에서 만들거나 직접 작성할 수 있습니다."}
       </p>
       <p className="mt-1 text-muted">바꾼 내용은 다음에 만드는 초안부터 적용되며, 승인한 초안만 게시됩니다.</p>
     </>

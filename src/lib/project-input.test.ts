@@ -24,7 +24,7 @@ describe("parseProject", () => {
     expect(parseProject(form({ name: " ", features: "", mood: "담백하게" }))).toMatchObject({
       ok: false,
       values: { mood: "담백하게" },
-      errors: { name: "프로젝트 이름을 입력해 주세요.", features: "서비스 소개를 입력해 주세요." },
+      errors: { name: "프로젝트 이름을 입력해 주세요.", features: "서비스 설명을 입력해 주세요." },
     });
     expect(parseProject(new FormData()).ok).toBe(false);
   });

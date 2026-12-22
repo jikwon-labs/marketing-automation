@@ -42,7 +42,7 @@ export default async function Join({ params }: PageProps<"/join/[token]">) {
     <main className="mx-auto max-w-md space-y-5 px-6 pt-32">
       <h1 className="text-xl font-semibold">프로젝트 초대</h1>
       {!invite ? (
-        <p>초대가 만료되었거나 이미 사용했습니다.</p>
+        <p>초대 링크가 만료됐거나 이미 사용한 링크입니다.</p>
       ) : user?.email === invite.email ? (
         <form action={accept.bind(null, token)}>
           <button className={primaryButton}>{invite.name} 팀에 참여</button>

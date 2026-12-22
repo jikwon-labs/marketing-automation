@@ -80,7 +80,7 @@ function Searches() {
           );
         })}
       </ul>
-      <p className="mt-3 px-1 text-muted">Google 검색 결과에 내 사이트가 나온 횟수를 이전 28일과 비교했습니다.</p>
+      <p className="mt-3 px-1 text-muted">Google 검색 결과에 내 사이트가 노출된 횟수를 이전 28일과 비교했습니다.</p>
     </>
   );
 }

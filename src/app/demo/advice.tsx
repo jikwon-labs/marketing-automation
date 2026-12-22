@@ -134,7 +134,7 @@ export function Ask({ answered = false }: { answered?: boolean }) {
           </p>
             </>
           ) : (
-            <p className="text-muted">답변을 준비하고 있어요. 다른 화면으로 이동해도 완료되면 알림으로 알려 드릴게요.</p>
+            <p className="text-muted">답변을 준비하고 있어요. 다른 화면으로 이동해도 완료되면 알림을 보내 드릴게요.</p>
           )}
         </div>
       )}
@@ -172,7 +172,7 @@ export function Direction() {
           </li>
         ))}
       </ul>
-      <p className="mt-3 px-1 text-muted">새로운 콘텐츠 유형도 추가해 반응을 비교합니다.</p>
+      <p className="mt-3 px-1 text-muted">새로운 유형의 글도 써 보고 반응을 비교합니다.</p>
       <div className="mt-5 flex justify-end">
         <Link href="/demo/next" className={primaryButton}>
           다음 콘텐츠 생성

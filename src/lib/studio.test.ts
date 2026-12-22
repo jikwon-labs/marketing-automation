@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { initial, slots, breakdown, dateOf, issues, emptyContent, notify, streak } from "./studio";
 import { generate, remake } from "./planner";
 import { titles } from "./feeds";
-const b = { name: "업무 일지", id: "one", features: "하루 기록을 한 곳에 모아요.", mood: null, link_url: null };
+const b = { name: "업무 일지", id: "one", features: "하루 기록을 한 곳에 모아요. 날짜별로 기록을 볼 수 있어요. 항목별 검색을 지원해요. 사진을 첨부할 수 있어요. 기록을 내보낼 수 있어요. 글자 크기를 바꿀 수 있어요. 어두운 화면을 지원해요.", mood: null, link_url: null };
 beforeEach(() => vi.stubEnv("ANTHROPIC_API_KEY", ""));
 afterEach(() => vi.unstubAllEnvs());
 test("첫 글은 자료로만 만들고 이미 쓰인 자리에는 다시 만들지 않는다", async () => {
@@ -10,12 +10,22 @@ test("첫 글은 자료로만 만들고 이미 쓰인 자리에는 다시 만들
   const posts = await generate(b, s, "user");
   expect(posts.length).toBe(5);
   expect(new Set(posts.map((p) => p.kind)).size).toBe(5);
-  expect(posts.every((p) => p.source === b.features && p.status === "초안")).toBe(true);
+  expect(posts.every((p) => p.source === b.features && p.status === "초안" && b.features.includes(p.text))).toBe(true);
   expect(await generate(b, s, "user")).toEqual([]);
   const old = posts[0].text;
   await remake(b, s, [posts[0]], "짧게");
   expect(posts[0].history).toEqual([old]);
   expect(posts[0].text).not.toBe(old);
+});
+test("소재가 한 문장뿐이면 같은 내용으로 개수를 채우지 않는다", async () => {
+  const s = initial();
+  const brand = { ...b, features: "하루 기록을 한 곳에 모아요." };
+  const posts = await generate(brand, s, "user");
+  expect(posts.map((p) => p.text)).toEqual([brand.features]);
+  expect(await generate(brand, s, "user")).toEqual([]);
+  const before = structuredClone(posts[0]);
+  await expect(remake(brand, s, posts, "짧게")).rejects.toThrow("소재가 부족합니다");
+  expect(posts[0]).toEqual(before);
 });
 test("한국 시각으로 월요일부터 한 주를 세고, 확정된 글만 기록에 포함한다", async () => {
   expect(dateOf("2026-12-31T15:00:00Z")).toBe("2027-01-01");

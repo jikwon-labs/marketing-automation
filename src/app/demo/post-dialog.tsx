@@ -62,7 +62,7 @@ function Published({ post }: { post: DemoPost }) {
           <PostPicture image={post.image} text={post.text} />
         </div>
       )}
-      {!post.metrics && <p className="mt-5 text-muted">{metrics ? "아직 집계 중이에요. 게시 후 3일이 지나면 확정됩니다." : "게시 후 3일이 지나면 성과를 확인할 수 있습니다."}</p>}
+      {!post.metrics && <p className="mt-5 text-muted">{metrics ? "아직 집계 중이에요. 게시 후 3일이 지나면 수치가 확정돼요." : "게시 후 3일이 지나면 성과를 확인할 수 있습니다."}</p>}
       {metrics && (
         <dl className="mt-3 flex gap-8 border-t border-line pt-3">
           {numbers.map(([label, value]) =>

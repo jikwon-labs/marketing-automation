@@ -4,7 +4,7 @@ import { LineChart } from "@/app/ui/line-chart";
 import { Segment } from "@/app/ui/segment";
 import { ChannelName } from "@/app/ui/channel";
 import { quietButton } from "@/app/styles";
-import { channels, stamp, breakdown, dateOf, addDays, day, streak, type Provider, type Row } from "@/lib/studio";
+import { channels, stamp, breakdown, kindLabel, dateOf, addDays, day, streak, type Provider, type Row } from "@/lib/studio";
 import { useSpace, Action, Form, panel, title, field, row, muted, sub } from "./shared";
 
 const names = { threads: "스레드", instagram: "인스타그램", ga4: "GA4", gsc: "Search Console" };
@@ -75,7 +75,7 @@ export function ProviderPage({ provider: v }: { provider: Provider }) {
       {v === "threads" &&
         brand.owner &&
         accounts.some((a) => a.provider === v && a.scopes.includes("threads_keyword_search")) && (
-          <Form op="키워드 설정" button="모니터링 저장">
+          <Form op="키워드 설정" button="수집 키워드 저장">
             <label>
               새 글을 소재함에 모을 키워드
               <input
@@ -92,7 +92,7 @@ export function ProviderPage({ provider: v }: { provider: Provider }) {
         <>
           <p className={muted}>
             {v === "ga4"
-              ? "방문은 게시 효과 외의 요인에도 영향을 받습니다. 최근 24~48시간 수치는 바뀔 수 있습니다."
+              ? "게시물 외에도 방문이 늘거나 줄 수 있습니다. 최근 24~48시간 수치는 바뀔 수 있습니다."
               : "최근 28일과 이전 28일을 비교합니다. 검색 데이터는 2~3일 늦게 반영될 수 있습니다."}{" "}
             읽기 권한만 사용합니다.
           </p>
@@ -114,15 +114,15 @@ export function ProviderPage({ provider: v }: { provider: Provider }) {
       )}
       {social && connected && brand.owner && (
         <div className={panel}>
-          <p>자동 발행을 켜면 주간 자동 생성 글 중 검사를 통과한 글이 별도 승인 없이 예약됩니다.</p>
+          <p>자동 게시를 켜면 매주 자동으로 만든 초안 중 검사를 통과한 글을 바로 예약합니다. 따로 승인할 필요가 없습니다.</p>
           <Action op="자동 발행" data={{ provider: v }}>
-            {s.auto[v] ? "자동 발행 끄기" : "자동 발행 켜기"}
+            {s.auto[v] ? "자동 게시 끄기" : "자동 게시 켜기"}
           </Action>
         </div>
       )}
       {!rows.length && (
         <p className="border-t border-line py-4 text-muted">
-          {connected ? "수집된 계정 데이터가 없습니다." : "계정을 연결하면 실제 수치를 확인할 수 있습니다."}
+          {connected ? "아직 계정 데이터를 가져오지 못했습니다." : "계정을 연결하면 실제 수치를 확인할 수 있습니다."}
         </p>
       )}
       {v === "gsc" && rows.length > 0 && (
@@ -256,8 +256,7 @@ export function Stats() {
         ))}
       </div>
       <p className={muted}>
-        게시일 기준 · 수치가 있는 {ps.filter((p) => p.latest).length}개만 합산합니다. 72시간 미만은 옅은 막대로 표시하고
-        중앙값에서 제외합니다.
+        게시일 기준으로 수치가 있는 {ps.filter((p) => p.latest).length}개만 합산합니다. 게시한 지 72시간이 안 된 글은 막대를 옅게 표시하고 중앙값 계산에서 뺍니다.
       </p>
       <select
         aria-label="게시물별 지표"
@@ -274,7 +273,7 @@ export function Stats() {
           </>
         )}
       </select>
-      {!ps.length && <p>기간 안에 게시된 콘텐츠가 없습니다.</p>}
+      {!ps.length && <p>이 기간에 게시한 글이 없습니다.</p>}
       {ps.map((p) => (
         <div key={p.id} className={now - Date.parse(p.published!) < day * 3 ? "opacity-60" : ""}>
           <p>
@@ -298,7 +297,7 @@ export function Stats() {
               <p>유형별 72시간 중앙값</p>
               {breakdown(ps, c).map((g) => (
                 <p key={g.kind}>
-                  {g.kind} · {g.count}건 · 조회 {g.views} · 답글·댓글 {g.replies}
+                  {kindLabel(g.kind)} · {g.count}건 · 조회 {g.views} · 답글·댓글 {g.replies}
                 </p>
               ))}
             </section>
@@ -315,7 +314,7 @@ export function Stats() {
       {s.reports.map((n) => (
         <section className={panel} key={n.id}>
           <h2>
-            {n.kind} · {stamp(n.at)}
+            {kindLabel(n.kind)} · {stamp(n.at)}
           </h2>
           <p className="whitespace-pre-line">{n.text}</p>
         </section>
@@ -335,35 +334,34 @@ export function Insight() {
             <ChannelName channel={c} />
             {best && (
               <p>
-                {best.kind} {best.count}건 · 조회 중앙값 {best.views}회 · 답글·댓글 {best.replies}개
+                {kindLabel(best.kind)} {best.count}건 · 조회수 중앙값 {best.views}회 · 답글·댓글 {best.replies}개
               </p>
             )}
             <p>
               {!best || best.views < 500 || best.count < 2
                 ? "아직 판단하기 이릅니다."
-                : "확신은 낮습니다. 같은 유형을 다른 주제로 다시 시험해 보세요."}{" "}
-              2~4주 누적으로 방향을 확인하세요.
+                : "아직 결과를 확신하기 어렵습니다. 같은 유형으로 다른 주제를 다뤄 보세요."}{" "}
+              2~4주 동안 반응을 더 모아 보세요.
             </p>
           </section>
         );
       })}
       <p className={muted}>
-        기법 F22 · 중간 수치로 결론을 내리지 않기 (순차 검정 연구). S28 · 반응이 온 접근에 새 시도를 섞기. 70 대 30은 실험용
-        시작값입니다.
+        집계가 끝난 뒤 결과를 판단합니다(순차 검정 연구, F22). 반응이 좋았던 유형과 새 유형을 섞어서 시험합니다(S28). 70:30은 처음 시험할 때 쓰는 비율입니다.
       </p>
       <Action op="일주일 초안" primary>
         후속 콘텐츠 만들기
       </Action>
       <section className={panel}>
         <h2>마케팅 질문</h2>
-        {!ai && <p className={muted}>현재는 기록과 질문 유형에 따라 기본 조언을 제공합니다.</p>}
+        {!ai && <p className={muted}>AI 연동 전에는 게시 기록과 질문 유형에 맞는 기본 안내를 보여 줍니다.</p>}
         <Form op="질문" button="질문하기" reset>
           <textarea className={field} name="text" placeholder="어떤 점이 궁금하세요?" required maxLength={500} />
         </Form>
       </section>
       {s.advice.map((n) => (
         <article key={n.id} className={panel}>
-          <h2>{n.kind}</h2>
+          <h2>{kindLabel(n.kind)}</h2>
           <p className="whitespace-pre-line">{n.text}</p>
         </article>
       ))}
@@ -371,7 +369,7 @@ export function Insight() {
       {["기능 이해", "대화 유도", "사이트 방문"].map((k, i) => (
         <details className={panel} key={k}>
           <summary className="cursor-pointer">{k} 중심</summary>
-          <Form op="전략 채택" data={{ kind: k }} button="이 전략 채택">
+          <Form op="전략 채택" data={{ kind: k }} button="이 전략으로 설정">
             <textarea
               rows={5}
               name="text"
@@ -383,11 +381,11 @@ export function Insight() {
                 k +
                 "\n대상 · " +
                 b.features.slice(0, 150) +
-                "\n콘텐츠 기둥 · " +
+                "\n콘텐츠 유형과 비율 · " +
                 [
-                  "기능 설명 50%, 활용 질문 30%, 새 접근 20%",
-                  "질문 50%, 불편 공감 30%, 기능 소개 20%",
-                  "사용 장면 40%, 기능 소개 40%, 질문 20%",
+                  "기능 소개 50%, 사용법 질문 30%, 새로운 유형 20%",
+                  "질문 50%, 사용 중 불편 30%, 기능 소개 20%",
+                  "사용 사례 40%, 기능 소개 40%, 질문 20%",
                 ][i] +
                 "\n말투 · " +
                 (b.mood ?? "담백하게")

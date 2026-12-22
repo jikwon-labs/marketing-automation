@@ -25,7 +25,7 @@ export function Results() {
 
   return (
     <>
-      <h1 className="px-1 text-xl font-semibold">{problems ? `게시물 ${problems}개의 상태를 확인해 주세요` : "모든 콘텐츠가 게시되었습니다"}</h1>
+      <h1 className="px-1 text-xl font-semibold">{problems ? `게시물 ${problems}개의 상태를 확인해 주세요` : "모든 콘텐츠를 게시했습니다"}</h1>
       <ul className="mt-5 divide-y divide-line border-y border-line">
         {posts.map((post) => {
           const status = statusOf(post.id);
@@ -76,7 +76,7 @@ export function BrokenAccount() {
   return (
     <>
       <div role="status">
-        <h1 className="px-1 text-xl font-semibold">{fixed ? "계정이 다시 연결되었습니다" : "스레드 계정 연결이 끊겼습니다"}</h1>
+        <h1 className="px-1 text-xl font-semibold">{fixed ? "계정을 다시 연결했습니다" : "스레드 계정 연결이 끊겼습니다"}</h1>
       </div>
       <div className="mt-5 flex flex-wrap items-center gap-3 rounded-xl border border-line-strong bg-raised p-4">
         <p className="mr-auto">{fixed ? "내일 오전 8시 30분부터 콘텐츠 2개를 다시 게시합니다." : "예약된 콘텐츠 2개의 게시가 일시 중단되었습니다."}</p>

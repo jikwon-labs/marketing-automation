@@ -23,7 +23,7 @@ export default async function Review({ params }: PageProps<"/review/[token]">) {
   return (
     <main className="mx-auto max-w-xl space-y-4 px-5 py-16">
       <h1 className="text-xl font-semibold">콘텐츠 미리보기</h1>
-      <p className="text-muted">링크를 가진 사람에게 의견이 보입니다. 개인정보는 적지 마세요.</p>
+      <p className="text-muted">이 링크를 열 수 있는 사람은 누구나 의견을 볼 수 있습니다. 개인정보는 적지 마세요.</p>
       {sentences(row.body).map((sentence, i) => (
         <section className="space-y-2 rounded-xl border border-line p-4" key={i}>
           <p className="text-lg text-ink">{sentence}</p>

@@ -39,7 +39,7 @@ import { Notes, Config, Account, Member, Team, Links } from "./settings";
 import { Stats, Insight, ProviderPage, Connect } from "./analysis";
 
 const pages = {
-  inbox: ["소통 통합함", MessagesSquare],
+  inbox: ["댓글·메시지", MessagesSquare],
   campaigns: ["광고와 협업", Megaphone],
   home: ["프로젝트", House],
   drafts: ["초안 검토", FileCheck2],
@@ -83,7 +83,7 @@ function BellMenu({ id }: { id: string }) {
           <h2>알림</h2>
           <Action op="읽음">모두 읽음</Action>
         </div>
-        {!s.notices.length && <p className="py-6 text-muted">새로운 알림이 없습니다.</p>}
+        {!s.notices.length && <p className="py-6 text-muted">새 알림이 없습니다.</p>}
         {s.notices.map((n) => (
           <Link
             key={n.id}
@@ -229,7 +229,7 @@ export function StudioApp(props: Props) {
               {s.paused && <p className="text-warn">전체 예약 게시가 일시정지됐습니다.</p>}
               {props.connectError && (
                 <p role="alert" className="text-danger">
-                  계정을 연결하지 못했습니다. 권한과 콜백 주소를 확인해 주세요.
+                  계정을 연결하지 못했습니다. 연동 권한과 연결 설정(콜백 주소)을 확인해 주세요.
                 </p>
               )}
               {views[page]}
@@ -244,7 +244,7 @@ export function StudioApp(props: Props) {
               (toast?.error ? "text-danger" : "text-ink")
             }
           >
-            {pending ? "처리하고 있습니다…" : toast?.message}
+            {pending ? "처리 중…" : toast?.message}
             {!pending && (
               <button onClick={() => setToast(undefined)} aria-label="닫기">
                 <X size={16} />
@@ -281,7 +281,7 @@ function Home() {
           {step === 2 ? (
             <>
               <h2 className="text-lg font-semibold">만들면서 어떤 일이 있었나요?</h2>
-              <p>경험과 반응은 소재함에 남습니다. 이름 같은 개인정보는 빼 주세요.</p>
+              <p>적은 내용은 소재함에 저장됩니다. 이름 등 개인정보는 빼 주세요.</p>
               <Form
                 op="첫 설정"
                 data={{ step: "3" }}

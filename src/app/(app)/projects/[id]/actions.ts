@@ -129,7 +129,7 @@ export async function change(id: string, version: number, op: string, form: Form
       };
       const editing = ["예약", "지금 게시", "초안 저장", "직접 하기"].includes(op);
       if (version !== current && !editing)
-        throw new InputError("팀에서 변경한 내용이 있습니다. 최신 내용을 확인하고 다시 시도해 주세요.");
+        throw new InputError("프로젝트 내용이 바뀌었습니다. 바뀐 내용을 확인한 뒤 다시 시도해 주세요.");
       const amount = (k: string) => z.coerce.number().int().min(0).max(1e10).parse(get(k));
       const activeSum = () => s.campaigns?.reduce((total, a) => total + (a.active ? a.budget : 0), 0) ?? 0;
       const destinations = await sql<
@@ -138,7 +138,7 @@ export async function change(id: string, version: number, op: string, form: Form
       function schedule(p: Post, allow = false, now = false) {
         const account = destinations.find((a) => a.provider === providerOf(p.channel) && !a.problem);
         ensure(!issues(p, s.banned).length, issues(p, s.banned)[0]?.message);
-        ensure(now || instant(p) > Date.now(), "미래의 시간을 선택해 주세요.");
+        ensure(now || instant(p) > Date.now(), "지금보다 늦은 시간을 선택해 주세요.");
         ensure(
           allow ||
             !s.posts.some(
@@ -156,7 +156,7 @@ export async function change(id: string, version: number, op: string, form: Form
       if (editing) {
         const c = content.parse(JSON.parse(get("content", 12000)));
         if (c.channel === "인스타그램") delete c.thread;
-        if (c.thread?.story) ensure(process.env.THREADS_EXTRAS === "1", "추가 권한을 연결해 주세요.");
+        if (c.thread?.story) ensure(process.env.THREADS_EXTRAS === "1", "스토리 공유에 필요한 추가 기능 설정을 확인해 주세요.");
         await verifyImage(sql, id, c.image);
         ensure(c.text.trim(), "내용을 입력해 주세요.");
         if (!key && version !== current && !s.posts.some((q) => q.status === "예약" && sameSlot(q, c)))
@@ -164,7 +164,7 @@ export async function change(id: string, version: number, op: string, form: Form
         if (key)
           ensure(
             post && ["초안", "예약", "직접 하기", "실패"].includes(post.status) && version === current,
-            "이미 바뀐 글입니다. 최신 내용을 확인해 주세요.",
+            "글이 바뀌었습니다. 최신 내용을 확인해 주세요.",
           );
         const p: Post = post ?? {
           ...c,
@@ -198,7 +198,7 @@ export async function change(id: string, version: number, op: string, form: Form
           next = "drafts";
         } else {
           if (op === "지금 게시") {
-            ensure(process.env.CRON_SECRET && !s.paused, "자동 게시 설정과 일시정지 여부를 확인하세요.");
+            ensure(process.env.CRON_SECRET && !s.paused, "자동 게시가 켜져 있는지, 게시를 일시정지하지 않았는지 확인해 주세요.");
             const at = kst();
             p.date = at.slice(0, 10);
             p.time = at.slice(11);
@@ -215,7 +215,7 @@ export async function change(id: string, version: number, op: string, form: Form
         switch (op) {
           case "예산 설정":
             owner();
-            ensure(amount("budget") >= activeSum(), "집행 중인 예산보다 낮습니다.");
+            ensure(amount("budget") >= activeSum(), "예산 상한은 현재 집행 중인 광고 예산의 합계보다 낮게 설정할 수 없습니다.");
             s.budget = amount("budget");
             break;
           case "광고 계획": {
@@ -223,7 +223,7 @@ export async function change(id: string, version: number, op: string, form: Form
             const budget = amount("budget");
             ensure(
               text && budget > 0 && budget <= (s.budget ?? 0) && amount("goal") > 0,
-              "상한 안에서 예산과 목표를 입력해 주세요.",
+              "광고 이름, 하루 예산과 전환당 비용 목표를 입력해 주세요. 예산은 상한 이내로, 목표 비용은 0원보다 높게 설정해 주세요.",
             );
             (s.campaigns ??= []).unshift({
               id: crypto.randomUUID(),

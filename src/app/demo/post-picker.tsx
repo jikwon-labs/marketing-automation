@@ -62,7 +62,7 @@ export function PostPicker({ batch, editing = false, cards = false }: { batch: B
               >
                 <p className="mb-2 flex items-center gap-2 font-medium text-ink">
                   {post.approach}
-                  {post.isNew && <span className="ml-auto text-focus">신규 유형</span>}
+                  {post.isNew && <span className="ml-auto text-focus">새로운 유형</span>}
                 </p>
                 {content}
               </li>
@@ -82,7 +82,7 @@ export function PostPicker({ batch, editing = false, cards = false }: { batch: B
                 <span className={`shrink-0 font-medium ${status === "dropped" ? "text-muted line-through" : "text-ink"}`}>{post.approach}</span>
                 {!open && <span className="min-w-0 truncate text-muted">{post.text.split("\n")[0]}</span>}
                 <span className="ml-auto flex shrink-0 items-center gap-1.5 text-muted">
-                  {post.isNew && <span className="text-focus">신규 유형</span>}
+                  {post.isNew && <span className="text-focus">새로운 유형</span>}
                   {status === "approved" ? (
                     <>
                       <Check aria-hidden className="size-4 text-ok" />
@@ -175,7 +175,7 @@ function RemakeForm({ tone, submit = "다시 만들기", onCancel, onRemake }: {
   return (
     <NoteForm
       label="어떤 느낌으로 바꿀까요?"
-      placeholder="비워 두면 다른 이야기로 만들어 드려요."
+      placeholder="비워 두면 다른 내용으로 다시 만들어요."
       choices={TONES}
       initial={tone}
       submit={submit}

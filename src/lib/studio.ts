@@ -6,6 +6,17 @@ export const channels = ["스레드", "인스타그램"] as const;
 export const providers = ["threads", "instagram", "ga4", "gsc"] as const;
 export type Provider = (typeof providers)[number];
 export const providerOf = (channel: Channel) => (channel === "스레드" ? "threads" : "instagram");
+/** 저장된 분류와 상태는 그대로 읽고 화면에서는 익숙한 말로 보여 준다. */
+export function kindLabel(kind: string) {
+  switch (kind) {
+    case "불편 공감": return "사용 중 불편";
+    case "사용 장면": return "사용 사례";
+    case "스레드 레퍼런스": return "스레드 참고 글";
+    default: return kind;
+  }
+}
+export const postStatusLabel = (status: string) => status === "직접 하기" ? "직접 게시" : status;
+
 export type Brand = { id: string; name: string; features: string; mood: string | null; link_url: string | null };
 export type Metrics = { views: number; replies: number; likes?: number; shares?: number; at: string };
 export type ThreadOptions = {
@@ -164,7 +175,7 @@ export function issues(c: Content, banned: string) {
     .split(/[,\n]/)
     .map((w) => w.trim())
     .filter(Boolean))
-    if (c.text.includes(word)) list.push({ message: "금지 표현을 확인해 주세요. " + word });
+    if (c.text.includes(word)) list.push({ message: "금지 표현이 글에 들어 있습니다. " + word });
   if (c.channel === "스레드" && list.some((i) => i.message.startsWith("링크는")))
     list.push({ message: "링크를 줄이고 나머지는 게시 후 첫 답글로 옮겨 주세요." });
   if (c.channel === "스레드" && c.thread) {
@@ -179,7 +190,7 @@ export function issues(c: Content, banned: string) {
         .map((t) => t.trim());
       if (choices.length < 2 || choices.length > 4 || choices.includes("") || new Set(choices).size !== choices.length)
         list.push({ message: "투표 선택지는 서로 다르게 2~4개 적어 주세요." });
-      if (c.image || ghost || story) list.push({ message: "투표는 일반 텍스트 글로 작성해 주세요." });
+      if (c.image || ghost || story) list.push({ message: "투표하려면 이미지, 고스트 글, 스토리 공유를 빼 주세요." });
     }
   }
   if (c.ai && !/AI.*(생성|제작)/i.test(c.text))

@@ -16,7 +16,7 @@ export function LoginForm({ expired, action: submit = sendLoginLink, initial = {
 
   return (
     <form action={action} noValidate>
-      <h1 className="text-xl font-semibold">{state.sent ? "이메일을 확인해 주세요" : "마케팅 자동화 로그인"}</h1>
+      <h1 className="text-xl font-semibold">{state.sent ? "이메일을 확인해 주세요" : "모락 로그인"}</h1>
       {state.sent && (
         <p role="status" className="mt-1.5">
           로그인 링크를 {state.email} 주소로 보냈습니다.

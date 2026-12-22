@@ -78,7 +78,7 @@ test("목업을 버튼만 눌러 끝까지 갈 수 있다", async ({ page, isMob
   await page.goto("/demo/results");
   await page.getByRole("button", { name: "게시 재시도" }).click();
   await page.getByRole("button", { name: "게시 확인", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "모든 콘텐츠가 게시되었습니다" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "모든 콘텐츠를 게시했습니다" })).toBeVisible();
 
   if (isMobile) await page.getByRole("button", { name: "영수증 가계부" }).click();
   await page.getByRole("link", { name: "인사이트" }).click();
@@ -307,7 +307,7 @@ test.describe("추가 기능 데모", () => {
     const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
     await page.getByLabel("프로젝트 이미지 변경").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: png });
     await page.getByRole("button", { name: "저장" }).click();
-    await expect(page.getByText("저장되었습니다.")).toBeVisible();
+    await expect(page.getByText("저장했습니다.")).toBeVisible();
     await page.locator("summary", { hasText: "팀원" }).click();
     await page.getByLabel("팀원 이메일").fill("a@example.com");
     await page.getByRole("button", { name: "추가", exact: true }).click();
@@ -367,7 +367,7 @@ test.describe("추가 기능 데모", () => {
     await expect(page.getByText("너무 광고처럼 읽혀요")).toBeVisible();
     await page.screenshot({ path: info.outputPath("demo-basis.png") });
     await page.goto("/demo/excluded");
-    await page.getByRole("button", { name: "기능 소개 사유 반영해 다시 쓰기" }).click();
+    await page.getByRole("button", { name: "기능 소개 제외 이유를 반영해 다시 쓰기" }).click();
     const link = page.getByRole("link", { name: "초안 보기" });
     await expect(link).toBeVisible();
     await page.screenshot({ path: info.outputPath("demo-rewrite.png") });
@@ -419,12 +419,12 @@ test.describe("추가 기능 데모", () => {
     await bell.click();
     const list = page.getByRole("dialog", { name: "알림 목록" });
     await expect(list).toContainText("AI가 답변을 준비하고 있어요");
-    await expect(list.getByRole("link", { name: /답변이 준비됐어요/ })).toContainText("언제 올리는 게 좋아요?", { timeout: 10_000 });
+    await expect(list.getByRole("link", { name: /답변을 확인해 보세요/ })).toContainText("언제 올리는 게 좋아요?", { timeout: 10_000 });
     // 알림 창은 종 바로 아래, 오른쪽에 붙어서 열린다.
     const [button, panel] = [await bell.boundingBox(), await list.boundingBox()];
     expect(Math.abs(button!.x + button!.width - (panel!.x + panel!.width))).toBeLessThan(24);
     await page.screenshot({ path: info.outputPath("demo-bell.png") });
-    await list.getByRole("link", { name: /답변이 준비됐어요/ }).click();
+    await list.getByRole("link", { name: /답변을 확인해 보세요/ }).click();
     await expect(page).toHaveURL(/\/demo\/ask$/);
     await expect(list).toBeHidden();
     await expect(page.getByText("언제 올리는 게 좋아요?").filter({ visible: true })).toHaveCount(1);
@@ -450,7 +450,7 @@ test.describe("추가 기능 데모", () => {
     await page.goto("/demo/account");
     await page.getByLabel("표시 이름").fill("바다");
     await page.getByRole("button", { name: "저장", exact: true }).click();
-    await expect(page.getByText("저장되었습니다.")).toBeVisible();
+    await expect(page.getByText("저장했습니다.")).toBeVisible();
     await page.screenshot({ path: info.outputPath("demo-displayname.png") });
     const open = async (name: string) => {
       if (isMobile) await page.getByRole("button", { name: "영수증 가계부" }).click();
@@ -512,7 +512,7 @@ test.describe("추가 기능 데모", () => {
     const instagram = page.getByRole("region", { name: "인스타그램 게시 주기" });
     await instagram.getByRole("button", { name: "화요일" }).click();
     await instagram.getByRole("button", { name: "토요일" }).click();
-    await expect(page.getByText("초안을 자동으로 만들지 않습니다.")).toBeVisible();
+    await expect(page.getByText("초안은 자동으로 만들지 않습니다.")).toBeVisible();
   });
 
   test("프로젝트는 이름을 똑같이 적어야 삭제된다", async ({ page }, info) => {
@@ -580,7 +580,7 @@ test.describe("추가 기능 데모", () => {
     const tone = page.getByRole("region", { name: "선호하는 말투" });
     await tone.getByRole("button", { name: "선호하는 말투 추가" }).click();
     await tone.getByLabel("기억할 내용").fill("한 문장은 짧게");
-    await tone.getByLabel("추가한 이유 메모 (선택)").fill("길면 안 읽혀서");
+    await tone.getByLabel("추가 이유 (선택)").fill("길면 안 읽혀서");
     await page.screenshot({ path: info.outputPath("demo-memo.png") });
     await tone.getByRole("button", { name: "저장" }).click();
     await expect(tone.getByRole("listitem")).toHaveCount(3);
@@ -622,7 +622,7 @@ test("팀이 있으면 바로 팀 화면으로, 처음이면 온보딩으로 간
   await expect(page.getByRole("button", { name: "초대 링크 복사" })).toBeVisible();
   await page.getByRole("button", { name: "초안 만들기", exact: true }).click();
   await expect(page.getByRole("link", { name: "초안 보기" })).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByRole("heading", { name: "콘텐츠 초안 4개가 준비되었습니다" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "초안 4개를 만들었어요" })).toBeVisible();
   await expect(page.getByText("사용 사례 초안은 소재를 추가하면")).toBeVisible();
 });
 
@@ -632,15 +632,15 @@ test("재료가 없으면 겪은 일을 지어내지 않고, 소재를 더하면
   await page.getByRole("button", { name: "건너뛰기" }).click();
   await page.getByRole("link", { name: "나중에 연결하기" }).click();
   await page.getByRole("button", { name: "건너뛰고 초안 만들기" }).click();
-  await expect(page.getByRole("heading", { name: "콘텐츠 초안 3개가 준비되었습니다" })).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole("heading", { name: "초안 3개를 만들었어요" })).toBeVisible({ timeout: 10_000 });
   await page.screenshot({ path: info.outputPath("demo-plain.png") });
   await page.getByRole("link", { name: "초안 보기" }).click();
-  await expect(page.getByText("가계부, 시작하기보다 계속 쓰기가 더 어렵죠.")).toBeVisible();
+  await expect(page.getByText("가계부를 꾸준히 쓰기 어렵다면 영수증부터 사진으로 남겨 보세요.")).toBeVisible();
   await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(3);
   await page.screenshot({ path: info.outputPath("demo-plain-drafts.png") });
   await page.getByRole("button", { name: "다시 만들기", exact: true }).click();
   await page.getByRole("button", { name: "다시 만들기", exact: true }).last().click();
-  await expect(page.getByText("가계부를 쓰다 멈춘 적이 있다면")).toBeVisible();
+  await expect(page.getByText("가계부에 직접 적기 번거롭다면")).toBeVisible();
 
   await page.getByRole("link", { name: "소재 추가하기" }).click();
   await expect(page.getByText("저장한 소재가 없습니다.")).toBeVisible();

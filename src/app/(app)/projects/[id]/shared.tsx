@@ -102,7 +102,7 @@ export function Form({
       {children}
       {changed && (
         <p role="alert" className="text-warn">
-          수정 중에 내용이 바뀌었습니다. 입력한 내용을 복사하고 새로고침해 주세요.
+          편집하는 동안 내용이 바뀌었습니다. 입력한 내용을 복사해 둔 뒤 새로고침해 주세요.
         </p>
       )}
       <div className="flex items-center justify-end gap-3">

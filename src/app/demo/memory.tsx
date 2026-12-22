@@ -30,7 +30,7 @@ export function MemoryPage() {
   return (
     <>
       <h1 className="px-1 text-xl font-semibold">AI 메모리</h1>
-      <p className="mt-1.5 px-1 text-muted">수정 내역과 게시물 반응을 보고 AI가 배운 내용입니다. 다음 콘텐츠를 만들 때 반영되며, 틀린 내용은 고치거나 지울 수 있어요.</p>
+      <p className="mt-1.5 px-1 text-muted">AI가 수정 내역과 게시물 반응에서 확인한 내용입니다. 다음 글을 만들 때 참고하며, 직접 고치거나 지울 수 있어요.</p>
       {MEMORY_KINDS.map((kind) => (
         <section key={kind} aria-label={kind} className="mt-8">
           <div className="flex items-center px-1">
@@ -98,7 +98,7 @@ export function MemoryPage() {
                 )}
               </li>
             ))}
-            {adding !== kind && !demo.memories.some((memory) => memory.kind === kind) && <li className="px-1 py-3 text-muted">아직 기억하는 내용이 없습니다.</li>}
+            {adding !== kind && !demo.memories.some((memory) => memory.kind === kind) && <li className="px-1 py-3 text-muted">아직 저장한 내용이 없습니다.</li>}
           </ul>
         </section>
       ))}
@@ -121,7 +121,7 @@ function MemoryForm({ initial, hint, onSave, onCancel }: FormProps) {
     >
       <input autoFocus aria-label="기억할 내용" placeholder={hint} maxLength={200} value={text} onChange={(event) => setText(event.target.value)} className={field} />
       <textarea
-        aria-label="추가한 이유 메모 (선택)"
+        aria-label="추가 이유 (선택)"
         placeholder="왜 추가하는지 메모를 남겨 보세요 (선택)"
         rows={2}
         maxLength={300}

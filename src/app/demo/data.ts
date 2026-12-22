@@ -331,8 +331,8 @@ const NEEDS: Record<string, keyof Notes> = { story: "built", scene: "used" };
 /** 겪은 일을 적지 않았을 때 쓰는 글. 서비스 소개에 있는 내용만 쓰고 "제가 겪었다"고 하지 않는다. */
 export const PLAIN_DRAFTS: Record<string, string[]> = {
   공감형: [
-    "가계부, 시작하기보다 계속 쓰기가 더 어렵죠.\n\n영수증 사진만 찍는 정도라면 조금 더 오래 쓸 수 있지 않을까요?",
-    "가계부를 쓰다 멈춘 적이 있다면 이 글을 봐 주세요.\n\n적는 대신 영수증 사진만 찍으면 됩니다.",
+    "가계부를 꾸준히 쓰기 어렵다면 영수증부터 사진으로 남겨 보세요.",
+    "가계부에 직접 적기 번거롭다면 영수증 사진부터 찍어 보세요.",
   ],
   "기능 소개": [
     "영수증 사진만 찍으면 지출 내역이 자동으로 분류돼요.\n\n가계부를 꾸준히 쓰기 어려웠다면 사진 한 장부터 시작해 보세요.",
@@ -396,7 +396,7 @@ export const MATERIALS: Material[] = [
     kind: "목표 달성",
     when: "1월 19일",
     text: "SNS 보고 가입한 사람 10명 넘음",
-    draft: "SNS를 보고 가입해 주신 분이 10명을 넘었어요.\n\n숫자는 작지만 한 분 한 분이 정말 반갑습니다.",
+    draft: "SNS를 보고 가입한 분이 10명을 넘었어요.\n\n가입해 주신 분들께 감사합니다.",
   },
 ];
 
@@ -406,7 +406,7 @@ type By = { by: string; date: string };
 /** reason 은 AI 가 배운 근거, note 는 사람이 남기는 추가 이유다. 둘 다 없을 수 있다. */
 export type Memory = By & { id: string; kind: MemoryKind; text: string; reason?: string; note?: string; edited?: By };
 export const MEMORIES: Memory[] = [
-  { id: "v1", by: "AI", date: "2026-12-29", kind: "선호하는 말투", text: "광고 문구 대신 직접 겪은 일처럼 쓰기", reason: "제외 사유에서 배움 · \"너무 광고처럼 읽혀요\"" },
+  { id: "v1", by: "AI", date: "2026-12-29", kind: "선호하는 말투", text: "광고 문구 대신 직접 겪은 일처럼 쓰기", reason: "제외 이유에서 참고한 내용 · \"너무 광고처럼 읽혀요\"" },
   { id: "v2", by: "AI", date: "2027-01-12", kind: "선호하는 말투", text: "느낌표는 쓰지 않기", reason: "초안을 수정하면서 4번 지움" },
   { id: "v3", by: "AI", date: "2027-01-03", kind: "반응이 좋았던 주제", text: "가계부를 쓰다가 그만둔 이유 묻기", reason: "답글 23개 · 질문형 게시물 중 가장 많음" },
   { id: "v4", by: "AI", date: "2027-01-04", kind: "반응이 좋았던 주제", text: "새해마다 가계부를 다시 사는 이야기", reason: "조회수 601회 · 가입 2명" },

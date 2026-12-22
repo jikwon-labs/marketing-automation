@@ -34,10 +34,10 @@ function writingSource(p: Post) {
 
 export async function runGeneration({ id, version, user, op, key, text, reason, channel }: Request) {
   ensure(generationActions.includes(op));
-  const conflict = "프로젝트가 변경되었습니다. 최신 내용을 확인하고 다시 시도해 주세요.";
+  const conflict = "프로젝트 내용이 바뀌었습니다. 바뀐 내용을 확인한 뒤 다시 시도해 주세요.";
   const { b, s, request } = await db().begin(async (sql) => {
     const b = await access(sql, id, user, true);
-    ensure(b && (op !== "시작" || b.owner), "프로젝트 권한을 확인해 주세요.");
+    ensure(b && (op !== "시작" || b.owner), "이 프로젝트에서 해당 작업을 할 권한이 없습니다.");
     const { s, version: current } = await studio(sql, id);
     ensure(current === version, conflict);
     const [usage] = await sql`select count(*)::int as n from private.activity
@@ -58,7 +58,7 @@ export async function runGeneration({ id, version, user, op, key, text, reason, 
     const answer = note(user, text, await advise(b, s, text));
     apply = (latest) => {
       latest.advice.unshift(answer);
-      notify(latest, "조언", "질문에 답변이 도착했습니다.", "advice");
+      notify(latest, "조언", "답변을 확인해 주세요.", "advice");
     };
   } else if (op === "다시 만들기" || op === "모두 다시 만들기") {
     const targets = s.posts.filter((p) => p.status === "초안" && (op === "모두 다시 만들기" || p.id === key));
@@ -85,7 +85,7 @@ export async function runGeneration({ id, version, user, op, key, text, reason, 
     if (op === "소재로 만들기") ensure(material);
     const made = await generate(b, { ...s, posts: [...s.posts] }, user, { material, original, channel });
     if (op !== "시작")
-      ensure(made.length, "빈 일정이 없거나 새로운 글을 만들 재료가 부족합니다. 게시 주기와 소재를 확인해 주세요.");
+      ensure(made.length, "게시할 시간이 비어 있지 않거나 새 초안을 만들 소재가 부족합니다. 게시 주기와 소재함을 확인해 주세요.");
     apply = (latest) => {
       if (original) {
         const current = latest.posts.find((p) => p.id === key);
@@ -124,7 +124,7 @@ export async function runGeneration({ id, version, user, op, key, text, reason, 
 
   await db().begin(async (sql) => {
     const current = await access(sql, id, user, true);
-    ensure(current && (op !== "시작" || current.owner), "프로젝트 권한을 확인해 주세요.");
+    ensure(current && (op !== "시작" || current.owner), "이 프로젝트에서 해당 작업을 할 권한이 없습니다.");
     const { s: latest } = await studio(sql, id);
     ensure(
       equal(b, current) &&

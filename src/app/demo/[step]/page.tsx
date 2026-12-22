@@ -85,7 +85,7 @@ function screen(step: DemoStep) {
       return (
         <ProjectSpace page="초안 검토">
           <h1 className={heading}>게시할 콘텐츠를 선택해 주세요</h1>
-          <p className="mt-1.5 px-1 text-muted">알려 주신 내용만으로 서로 다른 유형의 초안을 만들었습니다.</p>
+          <p className="mt-1.5 px-1 text-muted">입력한 내용으로 여러 유형의 초안을 만들었습니다.</p>
           <NextDrafts />
           <PostPicker key={step} batch="first" editing={step === "edit"} />
           <MissingDrafts />

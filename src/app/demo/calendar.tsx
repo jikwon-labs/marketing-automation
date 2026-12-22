@@ -34,7 +34,7 @@ export function Calendar({ justScheduled = false }: { justScheduled?: boolean })
       </div>
       {canceled && (
         <p role="status" className="mt-4 flex items-center gap-3 px-1">
-          예약이 취소되었습니다.
+          예약을 취소했습니다.
           <button type="button" onClick={() => changePost(canceled, { status: undefined })} className={quietButton}>
             실행 취소
           </button>

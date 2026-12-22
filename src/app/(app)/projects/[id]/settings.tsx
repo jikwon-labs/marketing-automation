@@ -4,7 +4,7 @@ import Link from "next/link";
 import { CadenceFields } from "@/app/ui/cadence";
 import { quietButton } from "@/app/styles";
 import { MOODS } from "@/lib/project-input";
-import { cadenceSource, projectSource, channels, stamp, topics, type Note } from "@/lib/studio";
+import { cadenceSource, projectSource, channels, stamp, topics, kindLabel, postStatusLabel, type Note } from "@/lib/studio";
 import { Picture, Media } from "./media";
 import { useSpace, Action, Copy, Form, panel, title, row, field, muted, sub } from "./shared";
 
@@ -29,7 +29,7 @@ function NoteEditor({ memory, item, done }: { memory: boolean; item?: Note; done
     >
       <select className={field} name="kind" defaultValue={item?.kind} aria-label="분류">
         {[...new Set([...groups, ...(item ? [item.kind] : [])])].map((k) => (
-          <option key={k}>{k}</option>
+          <option key={k} value={k}>{kindLabel(k)}</option>
         ))}
       </select>
       <textarea
@@ -61,8 +61,8 @@ export function Notes({ memory = false }: { memory?: boolean }) {
       <h1 className={title}>{memory ? "AI 메모리" : "소재함"}</h1>
       <p className={muted}>
         {memory
-          ? "프로젝트 안에서 초안을 만들 때 참고할 규칙을 관리합니다."
-          : "소재를 골라 초안을 만들어 보세요. 생성한 글은 검토 후 예약합니다."}
+          ? "AI가 이 프로젝트의 다음 초안을 만들 때 참고할 내용입니다."
+          : "소재를 골라 초안을 만들어 보세요. 만든 글을 확인한 뒤 예약할 수 있습니다."}
       </p>
       <section className={panel}>
         <NoteEditor memory={memory} />
@@ -70,7 +70,7 @@ export function Notes({ memory = false }: { memory?: boolean }) {
       {memory &&
         s.suggestions?.map((n) => (
           <section className={panel} key={n.id}>
-            <h2>말투 규칙 제안 · {n.reason}</h2>
+            <h2>AI가 제안한 문구 수정 규칙 · {n.reason}</h2>
             <Form op="메모리 저장" data={{ kind: n.kind, reason: n.reason, id: n.id }} button="메모리에 반영">
               <textarea className={field} name="text" defaultValue={n.text} />
             </Form>
@@ -111,7 +111,7 @@ export function Notes({ memory = false }: { memory?: boolean }) {
           </select>
         </label>
       )}
-      {!list.length && <p className={muted}>아직 추가한 항목이 없습니다.</p>}
+      {!list.length && <p className={muted}>{memory ? "아직 저장한 내용이 없습니다." : "아직 저장한 소재가 없습니다."}</p>}
       {list.map((n) => (
         <article key={n.id} className={panel}>
           {edit === n.id ? (
@@ -121,7 +121,7 @@ export function Notes({ memory = false }: { memory?: boolean }) {
             </>
           ) : (
             <>
-              <h2 className={sub}>{n.kind}</h2>
+              <h2 className={sub}>{kindLabel(n.kind)}</h2>
               <p className="whitespace-pre-line">{n.text}</p>
               {n.image && <Picture src={n.image} />}
               {n.reason && <p>근거 · {n.reason}</p>}
@@ -166,7 +166,7 @@ export function Team() {
       {brand.owner && (
         <>
           <p className={muted}>
-            등록한 이메일의 Google 계정으로 7일 안에 참여할 수 있습니다. 초대 링크를 직접 전달해 주세요.
+            초대한 사람은 등록한 이메일의 Google 계정으로 7일 안에 참여할 수 있습니다. 초대 링크를 직접 보내 주세요.
           </p>
           <Form op="초대" button="초대 링크 만들기" reset>
             <input name="email" type="email" className={field} required placeholder="팀원 이메일" />
@@ -195,10 +195,10 @@ export function Member() {
         .map((e, i) => (
           <p key={i} className="border-t border-line pt-3">
             <time className="mr-4 text-muted">{stamp(e.at)}</time>
-            {e.action}
+            {e.action === "자동 발행" ? "자동 게시" : postStatusLabel(e.action)}
           </p>
         ))}
-      {!history.some((e) => e.person === p.person) && <p>기록된 변경이 없습니다.</p>}
+      {!history.some((e) => e.person === p.person) && <p>아직 변경한 내역이 없습니다.</p>}
     </>
   );
 }
@@ -236,7 +236,7 @@ export function Config() {
               <textarea className={field} rows={4} name="features" maxLength={2000} required defaultValue={b.features} />
             </label>
             <label className="block">
-              콘텐츠 톤
+              말투
               <select className={field} name="mood" defaultValue={b.mood ?? ""}>
                 <option value="">선택 안 함</option>
                 {MOODS.map((m) => (
@@ -255,7 +255,7 @@ export function Config() {
       )}
       <section id="cadence" className={panel + " scroll-mt-20"}>
         <h2 className={sub}>게시 주기</h2>
-        {!worker && <p className="text-warn">자동 작업 미설정 · 직접 초안을 만들고 예약을 관리할 수 있습니다.</p>}
+        {!worker && <p className="text-warn">자동 작업이 설정되지 않았습니다. 초안 만들기와 예약 관리는 직접 할 수 있습니다.</p>}
         <Form op="게시 주기" source={cadenceSource(s)} data={{ cadence: JSON.stringify(cadence) }} button="주기 저장">
           <fieldset disabled={!b.owner}>
             <CadenceFields cadence={cadence} set={(v) => set(v.cadence)} />
@@ -310,7 +310,7 @@ export function Account() {
           </label>
           {on && (
             <>
-              {!mail && <p className="text-warn">발송 서버가 설정되지 않아 수신 설정만 저장됩니다.</p>}
+              {!mail && <p className="text-warn">메일 서버가 설정되지 않아 아직 메일은 보낼 수 없습니다. 받을 항목은 저장됩니다.</p>}
               <input
                 type="email"
                 name="email"
@@ -347,14 +347,14 @@ export function Links() {
   return (
     <>
       <h1 className={title}>추적 링크</h1>
-      <p className={muted}>게시물마다 다른 링크로 클릭을 셉니다. 검색으로 돌아온 방문과 가입은 링크에 연결되지 않습니다.</p>
+      <p className={muted}>게시물마다 다른 링크를 만들어 클릭 수를 집계합니다. 검색으로 다시 들어온 방문과 가입은 추적 링크별로 집계할 수 없습니다.</p>
       <details className={panel}>
         <summary className="cursor-pointer">GA4를 사용하지 않는 사이트의 방문·가입 집계</summary>
-        <p>방문자 동의를 받은 뒤 사이트에 아래 스크립트를 넣으세요. 서비스 주소를 이 앱의 주소로 바꾸세요.</p>
+        <p>방문자 동의를 받은 뒤 사이트에 아래 스크립트를 넣으세요. 예시 코드의 서비스 주소를 모락 주소로 바꾸세요.</p>
         <code>{'<script src="https://서비스주소/track.js"></script>'}</code>
         <p>
           가입이나 결제가 완료되면 각각 <code>marketingEvent(&quot;sign_up&quot;)</code>,{" "}
-          <code>marketingEvent(&quot;purchase&quot;)</code>를 호출합니다. 같은 탭에서의 이벤트를 셉니다.
+          <code>marketingEvent(&quot;purchase&quot;)</code>를 호출합니다. 같은 탭에서 발생한 가입·결제 이벤트를 집계합니다.
         </p>
       </details>
       <section className={panel}>

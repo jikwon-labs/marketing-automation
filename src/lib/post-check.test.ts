@@ -19,7 +19,7 @@ describe("checkPost", () => {
   });
 
   it("글자 수를 넘으면 줄일 만큼 알려 준다", () => {
-    expect(messages("스레드", "가".repeat(503), false)).toEqual(["글자 수가 3자 초과되었습니다."]);
+    expect(messages("스레드", "가".repeat(503), false)).toEqual(["글자 수가 3자 초과됐습니다."]);
   });
 
   it("스레드 링크는 서로 다른 것만 센다", () => {

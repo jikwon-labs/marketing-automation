@@ -41,10 +41,10 @@ function Entry({ children }: { children: ReactNode }) {
 export function DemoLogin() {
   return (
     <Entry>
-      <h1 className="mb-5 text-xl font-semibold">마케팅 자동화 로그인</h1>
+      <h1 className="mb-5 text-xl font-semibold">모락 로그인</h1>
       <GoogleButton href="/demo/calendar">Google로 로그인</GoogleButton>
       <p className="mt-8 border-t border-line pt-3 text-muted">
-        목업에서는 팀이 있는 계정으로 로그인됩니다.{" "}
+        데모에서는 이미 팀에 참여한 계정으로 로그인합니다.{" "}
         <Link href="/demo/start" className="inline-block text-body underline underline-offset-4 hover:text-ink">
           처음 가입한 계정으로 보기
         </Link>
@@ -131,7 +131,7 @@ export function StartNotes() {
   return (
     <Step name="겪은 일">
       <h1 className="px-1 text-xl font-semibold">실제로 있었던 일을 알려 주세요</h1>
-      <p className="mt-1.5 mb-5 px-1">적어 주신 일만 콘텐츠에 씁니다. 비워 두면 서비스 소개로 쓸 수 있는 초안만 만들어요.</p>
+      <p className="mt-1.5 mb-5 px-1">적어 주신 경험만 글에 씁니다. 비워 두면 서비스 소개 초안만 만들어요.</p>
       <div className="space-y-5">
         {box("built", "만들면서 겪은 일", "예: 할인 영수증이 자꾸 틀리게 읽혀서 고치는 데 2주가 걸렸어요.")}
         {box("used", "사용자 반응이나 사용 사례", "예: 일요일마다 일주일 치 영수증을 몰아서 정리한다는 분이 있어요.")}

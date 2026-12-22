@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "마케팅 자동화", template: "%s | 마케팅 자동화" },
+  title: { default: "모락", template: "%s | 모락" },
   description: "인스타그램과 스레드 콘텐츠 마케팅을 프로젝트별로 관리합니다.",
 };
 

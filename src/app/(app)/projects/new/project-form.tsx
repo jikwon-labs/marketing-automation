@@ -38,7 +38,7 @@ export function ProjectForm({ action: submit = createProject, values = empty, bu
         <textarea
           name="features"
           aria-label="서비스 설명"
-          placeholder="어떤 서비스인지, 누가 주로 사용하는지 알려주세요. 웹사이트 주소를 함께 입력해도 좋아요."
+          placeholder="어떤 서비스인가요? 주로 누가 쓰는지도 알려 주세요. 웹사이트 주소도 함께 적을 수 있습니다."
           rows={3}
           maxLength={LIMITS.features}
           defaultValue={state.values.features}
@@ -52,7 +52,7 @@ export function ProjectForm({ action: submit = createProject, values = empty, bu
           </button>
         </div>
       </div>
-      <div role="group" aria-label="콘텐츠 톤 (선택)" className="mt-3 flex flex-wrap justify-center gap-2">
+      <div role="group" aria-label="말투 (선택)" className="mt-3 flex flex-wrap justify-center gap-2">
         {MOODS.map((option) => (
           <button
             key={option}

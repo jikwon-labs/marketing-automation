@@ -5,6 +5,7 @@ import {
   type Brand,
   type Studio,
   providerOf,
+  kindLabel,
   instant,
   issues,
   notify,
@@ -94,7 +95,7 @@ async function deliver(id: string) {
     (token) => publish(account, token, p),
     (error: unknown): Awaited<ReturnType<typeof publish>> => ({
       status: "실패",
-      error: error instanceof TemporaryTokenError ? "토큰 갱신이 지연되고 있습니다." : "계정을 다시 연결해 주세요.",
+      error: error instanceof TemporaryTokenError ? "계정 연결을 갱신하는 데 시간이 걸리고 있습니다." : "계정을 다시 연결해 주세요.",
       retryable: error instanceof TemporaryTokenError,
     }),
   );
@@ -110,7 +111,7 @@ async function deliver(id: string) {
     if (result.status === "실패" && "retryable" in result && result.retryable && (post.attempts ?? 0) < 3) {
       post.status = "예약";
       post.retryAt = result.until ?? Date.now() + 60000 * 2 ** (post.attempts ?? 0);
-      post.error = "전송 실패 · 재시도 대기 중";
+      post.error = "게시하지 못했습니다. 다시 시도할 예정입니다.";
     }
     if (result.until) s.limits[account.provider] = result.until;
     notify(
@@ -150,7 +151,7 @@ async function syncAccount(a: Connection, s: Studio, now: number, hourly: boolea
     for (const { event } of queue) {
       const outcome = await privateReply(a.remote, token, event, rule.message).catch(() => "확인 불가");
       await db()`update private.private_reply set outcome=${outcome} where remote=${a.remote} and event=${event}`;
-      if (outcome === "확인 불가") notify(s, "계정", "비공개 답장 발송을 확인해 주세요.", "inbox");
+      if (outcome === "확인 불가") notify(s, "계정", "비공개 답장이 실제로 보내졌는지 확인해 주세요.", "inbox");
     }
   }
   if (isGoogle(v)) {
@@ -245,12 +246,12 @@ async function syncAccount(a: Connection, s: Studio, now: number, hourly: boolea
         notify(
           s,
           "성과",
-          p.kind + " · 이전 글 답글 " + previous.snapshot!.replies + "개, 이번 글 " + m.replies + "개",
+          kindLabel(p.kind) + " · 이전 글 답글 " + previous.snapshot!.replies + "개, 이번 글 " + m.replies + "개",
           "stats",
         );
       p.snapshot = m;
       s.advice.unshift(note("system", "3일 성과 분석", observation(s)));
-      notify(s, "조언", "3일 수치가 도착했습니다. 다음 글을 검토해 주세요.", "advice");
+      notify(s, "조언", "게시 후 3일간의 성과를 집계했습니다. 다음 글을 검토해 주세요.", "advice");
     }
   }
   if (hourly) {
@@ -262,7 +263,7 @@ async function syncAccount(a: Connection, s: Studio, now: number, hourly: boolea
         s.notes.unshift(note("system", "스레드 레퍼런스", r.text!.slice(0, 1000), r.permalink ?? "@" + r.username));
       }
       if (fresh.length)
-        notify(s, "소재", "검색어 ‘" + s.watch + "’ 관련 참고 글 " + fresh.length + "개가 도착했습니다.", "materials");
+        notify(s, "소재", "검색어 ‘" + s.watch + "’ 관련 참고 글 " + fresh.length + "개를 찾았습니다.", "materials");
     }
     const rows = await social(a, token);
     s.dashboard[v] = rows;
@@ -301,7 +302,7 @@ async function plan(b: Brand, s: Studio, accounts: Connection[], now: number) {
         notify(
           s,
           "예약",
-          c + " 주간 목표까지 " + (progress.goal - progress.done - planned) + "개가 비었습니다.",
+          c + " 이번 주 게시 목표까지 " + (progress.goal - progress.done - planned) + "개 남았습니다.",
           "drafts",
           "goal-" + c,
           addDays(today, -dayIndex),
@@ -357,7 +358,7 @@ async function refresh(id: string) {
       }
       if (hourly) {
         const message =
-          e instanceof TemporaryTokenError ? " 갱신 지연 · 다시 시도합니다." : " 수집 실패 · 권한과 분석 대상을 확인하세요.";
+          e instanceof TemporaryTokenError ? " 계정 연결 갱신이 지연됐습니다. 다시 시도합니다." : " 데이터를 가져오지 못했습니다. 연결 권한과 분석 대상을 확인해 주세요.";
         notify(s, "계정", a.provider + message, a.provider, "sync-" + a.provider, syncDay);
       }
     }
@@ -371,7 +372,7 @@ async function refresh(id: string) {
           s.notes.unshift(note("system", "피드", t, url));
         }
         s.imported = s.imported.slice(0, 1000);
-        if (fresh.length) notify(s, "소재", "새 참고 자료 " + fresh.length + "개가 들어왔습니다.", "materials");
+        if (fresh.length) notify(s, "소재", "새 참고 자료 " + fresh.length + "개를 가져왔습니다.", "materials");
       } catch {
         notify(s, "소재", "피드를 읽지 못했습니다. " + url, "materials", "feed-" + url, syncDay);
       }
@@ -434,8 +435,8 @@ async function sendMail(id: string) {
       body: JSON.stringify({
         from: process.env.MAIL_FROM,
         to: [m.email],
-        subject: "마케팅 자동화 · " + m.body + " 알림",
-        text: "새 소식이 있습니다. 로그인해서 확인해 주세요.\n" + process.env.APP_URL + "/projects/" + id,
+        subject: "모락 · " + m.body,
+        text: m.body + "\n\n로그인해서 확인해 주세요.\n" + process.env.APP_URL + "/projects/" + id,
       }),
       signal: AbortSignal.timeout(8000),
     });

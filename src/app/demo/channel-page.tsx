@@ -123,7 +123,7 @@ function PostList({ title, more, posts, onOpen }: { title: string; more: string;
             </button>
           </li>
         ))}
-        {posts.length === 0 && <li className="px-1 py-3 text-muted">아직 없습니다.</li>}
+        {posts.length === 0 && <li className="px-1 py-3 text-muted">{more === "/demo/calendar" ? "아직 예약한 글이 없습니다." : "아직 게시한 글이 없습니다."}</li>}
       </ul>
     </section>
   );

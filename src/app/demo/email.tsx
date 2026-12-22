@@ -51,7 +51,7 @@ export function EmailPreview() {
                 ))}
               </tbody>
             </table>
-            <p className="mt-4">아직 유형별 게시물이 1개씩이라 더 지켜봐야 해요. 다음 콘텐츠 5개를 준비해 두었습니다.</p>
+            <p className="mt-4">아직 유형별 게시물이 1개씩이라 더 지켜봐야 해요. 다음 초안 5개를 만들었습니다.</p>
             <Link href="/demo/advice" className={button}>성과 분석 보기</Link>
           </>
         ) : (

@@ -225,7 +225,7 @@ export async function publish(a: Connection, access: string, p: Post): Promise<R
       if (status === "ERROR" || status === "EXPIRED") break;
       await new Promise((resolve) => setTimeout(resolve, 1500));
     }
-    if (!ready) return { status: "실패", error: "미디어 준비 실패 · 파일과 형식을 확인해 주세요." };
+    if (!ready) return { status: "실패", error: "게시할 내용을 준비하지 못했습니다. 첨부 파일과 형식을 확인해 주세요." };
     sent = true;
     const result = await api(root + (threads ? "/threads_publish" : "/media_publish"), {
       method: "POST",
@@ -246,8 +246,8 @@ export async function publish(a: Connection, access: string, p: Post): Promise<R
       error: definite
         ? limited
           ? "요청 한도에 도달했습니다."
-          : "게시가 거절됐습니다. 계정 권한과 콘텐츠를 확인하세요."
-        : "플랫폼에서 실제 게시 여부를 확인해 주세요.",
+          : "SNS에서 게시를 허용하지 않았습니다. 계정 권한과 게시 내용을 확인해 주세요."
+        : "SNS에서 글이 실제로 올라갔는지 확인해 주세요.",
       until: limited ? Date.now() + e.wait * 1000 : undefined,
     };
   }

@@ -11,7 +11,7 @@ import { useDemo } from "./store";
 /** 게시물을 올린 뒤 웹사이트 방문과 가입이 늘었는지 본다. */
 export function Ga4Page() {
   return (
-    <GooglePage source="ga4" title="GA4" what="게시 후 웹사이트 방문과 가입이 얼마나 늘었는지">
+    <GooglePage source="ga4" title="GA4" what="게시 후 웹사이트 방문과 가입이 얼마나 달라졌는지">
       <Visits />
     </GooglePage>
   );

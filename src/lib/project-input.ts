@@ -8,8 +8,8 @@ const schema = z.object({
   features: z
     .string()
     .trim()
-    .min(1, "서비스 소개를 입력해 주세요.")
-    .max(LIMITS.features, "서비스 소개는 최대 2,000자까지 입력할 수 있습니다."),
+    .min(1, "서비스 설명을 입력해 주세요.")
+    .max(LIMITS.features, "서비스 설명은 최대 2,000자까지 입력할 수 있습니다."),
   // 고르지 않으면 null 이다.
   mood: z.enum(MOODS).nullable().catch(null),
 });

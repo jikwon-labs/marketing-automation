@@ -39,7 +39,7 @@ test("답변이 준비되면 알림 목록의 기존 항목 위치가 유지된�
   const existing = panel.getByRole("link", { name: /게시 후 24시간 동안 답글/ });
   await expect(panel.getByText("AI가 답변을 준비하고 있어요")).toBeVisible();
   const during = await existing.boundingBox();
-  await expect(panel.getByRole("link", { name: /답변이 준비됐어요/ })).toBeVisible({ timeout: 10_000 });
+  await expect(panel.getByRole("link", { name: /답변을 확인해 보세요/ })).toBeVisible({ timeout: 10_000 });
   expect(await existing.boundingBox()).toEqual(during);
 });
 
@@ -82,7 +82,7 @@ test("태블릿에서 지난 게시물 표가 화면 밖으로 넘치지 않는�
 test("초안 생성 상태가 완료되어도 항목의 크기가 유지된다", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
   for (const [route, name, listName] of [
-    ["excluded", /사유 반영해 다시 쓰기/, undefined],
+    ["excluded", /제외 이유를 반영해 다시 쓰기/, undefined],
     ["gsc", /초안 만들기/, "검색어 추천"],
     ["materials", /^초안 만들기$/, "소재 목록"],
   ] as const) {

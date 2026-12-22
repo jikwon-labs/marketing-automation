@@ -26,7 +26,7 @@ export function MemberActivity() {
       <h1 className="px-1 text-xl font-semibold">{nameOf(email)}</h1>
       {nameOf(email) !== email && <p className="px-1 text-muted">{email}</p>}
       <p className="mt-1.5 px-1 text-muted">
-        {activities[0] ? `마지막 활동 ${dayLabel(activities[0].date)} ${timeLabel(activities[0].time)}` : "아직 활동이 없습니다. 팀원이 작업을 시작하면 여기에 표시됩니다."}
+        {activities[0] ? `마지막 활동 ${dayLabel(activities[0].date)} ${timeLabel(activities[0].time)}` : "아직 팀원의 작업 기록이 없습니다."}
       </p>
       {[...new Set(activities.map((activity) => activity.date))].map((date) => (
         <section key={date} className="mt-6">

@@ -31,7 +31,7 @@ async function login(page: Page) {
 
 async function addProject(page: Page, name: string) {
   await page.getByLabel("프로젝트 이름").fill(name);
-  await page.getByLabel("서비스 설명").fill("example.com 시험용 서비스\n둘째 줄");
+  await page.getByLabel("서비스 설명").fill("example.com 시험용 서비스입니다.\n둘째 줄\n기록을 날짜별로 볼 수 있어요.\n필요한 기록을 검색할 수 있어요.\n사진을 첨부할 수 있어요.\n기록을 내보낼 수 있어요.\n글자 크기를 바꿀 수 있어요.");
   await page.getByRole("button", { name: "담백하게" }).click();
   await page.getByRole("button", { name: "프로젝트 만들기" }).click();
   await expect(page).toHaveURL(/\/projects\/[0-9a-f-]{36}$/);
@@ -148,7 +148,7 @@ test("실제 스페이스에서 초안을 만들고 검토·예약·제외·복�
   await expect(page).toHaveURL(/view=calendar/);
   await page.reload();
   await expect(page.getByRole("heading", { name: "예약된 콘텐츠 1개" })).toBeVisible();
-  await page.getByRole("button", { name: /재승인 필요/ }).click();
+  await page.getByRole("button", { name: /계정 연결 후 다시 승인해 주세요/ }).click();
   await button("예약 취소").click();
   await expect(page.getByRole("heading", { name: "예약된 콘텐츠 0개" })).toBeVisible();
   for (const view of [
@@ -212,7 +212,7 @@ test("공개 검토 링크는 선택한 글만 보여 주고 중지하면 열리
   await page.getByLabel("콘텐츠 내용").fill("검토용 첫 문장입니다. 두 번째 문장입니다.");
   await page.getByRole("button", { name: "초안 저장" }).click();
   await expect(page).toHaveURL(/view=drafts/);
-  await page.getByText(/외부 검토/).click();
+  await page.locator("summary").filter({ hasText: "미리보기 공유" }).click();
   await page.getByRole("button", { name: "공개 링크 만들기" }).click();
   const url = await page.getByText("공유한 본문 보기").getAttribute("href");
   const outsider = await browser.newPage();
@@ -223,7 +223,7 @@ test("공개 검토 링크는 선택한 글만 보여 주고 중지하면 열리
   await expect(outsider.getByText("이 문장을 줄여 주세요.")).toBeVisible();
   await page.reload();
   await expect(page.getByText(/공유본 2번째 문장/)).toBeVisible();
-  await page.getByText(/외부 검토/).click();
+  await page.locator("summary").filter({ hasText: "미리보기 공유" }).click();
   await page.getByRole("button", { name: "공유 중지" }).click();
   await expect(page.getByText("공개 링크 만들기")).toBeVisible();
   await outsider.reload();
@@ -305,7 +305,7 @@ test("자동 새로고침 뒤에도 다른 탭에서 먼저 저장한 초안을 
   await page.clock.fastForward(61000);
   await (await refreshed).finished();
   await expect(page.getByLabel("콘텐츠 내용")).toHaveValue("내 편집 내용");
-  await expect(page.getByText(/이미 바뀐 글입니다/)).toBeVisible();
+  await expect(page.getByText(/편집하는 동안 글이 바뀌었습니다/)).toBeVisible();
   await expect(page.getByRole("button", { name: "초안 저장" })).toBeDisabled();
   await expect(page.getByLabel("콘텐츠 내용")).toHaveValue("내 편집 내용");
   await other.reload();

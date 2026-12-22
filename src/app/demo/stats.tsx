@@ -196,7 +196,7 @@ export function Stats() {
         </div>
       </div>
 
-      {counting > 0 && <p className="mt-3 px-1 text-muted">옅은 막대는 게시한 지 3일이 지나지 않아 집계 중인 게시물 {counting}개입니다. 합계에는 들어가고 중앙값에는 빠집니다.</p>}
+      {counting > 0 && <p className="mt-3 px-1 text-muted">옅은 막대는 게시한 지 3일이 지나지 않아 집계 중인 게시물 {counting}개입니다. 합계에는 포함하지만 중앙값 계산에서는 뺍니다.</p>}
 
       {together && posts.length > 0 && (
         <>
@@ -227,7 +227,7 @@ export function Stats() {
               })}
             </tbody>
           </table>
-          <p className="mt-3 px-1 text-muted">게시물당 수치는 중앙값입니다. 채널마다 사용자와 노출 방식이 다르니, 우열보다 각 채널의 변화를 살펴보세요.</p>
+          <p className="mt-3 px-1 text-muted">게시물당 수치는 중앙값입니다. 채널마다 사용자와 노출 방식이 달라 각 채널의 이전 수치와 비교해 보세요.</p>
         </>
       )}
 

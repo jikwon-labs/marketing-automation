@@ -11,7 +11,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       <div className="w-full max-w-sm">
         {process.env.GOOGLE_LOGIN === "1" ? (
           <>
-            <h1 className="mb-5 text-xl font-semibold">마케팅 자동화 로그인</h1>
+            <h1 className="mb-5 text-xl font-semibold">모락 로그인</h1>
             <a
               href="/auth/google"
               className="flex min-h-11 items-center justify-center rounded-lg bg-white font-medium text-page"

@@ -7,7 +7,7 @@ import { ChannelName, ChannelMark } from "@/app/ui/channel";
 import { Segment } from "@/app/ui/segment";
 import { WhenFields } from "@/app/ui/when";
 import { primaryButton, quietButton } from "@/app/styles";
-import { type Content, type Post, channels, providerOf, issues, emptyContent, dateOf, stamp, instant } from "@/lib/studio";
+import { type Content, type Post, channels, providerOf, issues, kindLabel, postStatusLabel, emptyContent, dateOf, stamp, instant } from "@/lib/studio";
 import { postLength, POST_LIMITS } from "@/lib/post-check";
 import { planOf } from "@/lib/cadence";
 import { sameSlot, nextFreeTime } from "@/lib/slot";
@@ -153,10 +153,10 @@ export function Editor({ post, close }: { post?: Post; close?: () => void }) {
           <input
             aria-label="유형"
             className={field + " my-2"}
-            value={c.kind}
+            value={kindLabel(c.kind)}
             onChange={(e) => update({ kind: e.target.value })}
           />
-          {s.posts.some((p) => p.id !== post?.id && p.text === text) && <p>같은 문안이 있습니다.</p>}
+          {s.posts.some((p) => p.id !== post?.id && p.text === text) && <p>같은 내용의 글이 있습니다.</p>}
           <Link href="?view=links" className="underline">
             추적 링크 관리
           </Link>
@@ -188,20 +188,20 @@ export function Editor({ post, close }: { post?: Post; close?: () => void }) {
         )}
         {!ready ? (
           <p className={muted}>
-            계정 연결 전에도 예약할 수 있습니다.{" "}
+            계정을 연결하기 전에도 예약할 수 있습니다.{" "}
             <Link className="underline" href={"?view=" + providerOf(channel)}>
               연결
             </Link>{" "}
-            후 다시 승인해야 게시됩니다.
+            한 뒤 다시 승인하면 게시됩니다.
           </p>
         ) : !worker ? (
-          <p className="text-warn">자동 게시 워커가 설정되지 않았습니다.</p>
+          <p className="text-warn">자동 게시를 사용하려면 서버 설정이 필요합니다.</p>
         ) : (
           <p>게시 계정 · @{ready.handle}</p>
         )}
         {changed && (
           <p role="alert" className="text-warn">
-            이미 바뀐 글입니다. 입력한 내용을 복사한 뒤 닫고 다시 열어 주세요.
+            편집하는 동안 글이 바뀌었습니다. 입력한 내용을 복사해 둔 뒤 편집창을 닫고 다시 열어 주세요.
           </p>
         )}
         <div className={row + " justify-end"}>
@@ -222,7 +222,7 @@ export function Editor({ post, close }: { post?: Post; close?: () => void }) {
             disabled={!!problems.length || pending || uploading || changed}
             onClick={() => submit("직접 하기")}
           >
-            직접 하기
+            직접 게시
           </button>
           <button
             className={quietButton + " disabled:opacity-50"}
@@ -255,7 +255,7 @@ function Preview({ p }: { p: Post }) {
       <div className={row}>
         <ChannelName channel={p.channel} />
         <span className={muted}>
-          {p.kind} · {p.date} {p.time}
+          {kindLabel(p.kind)} · {p.date} {p.time}
         </span>
       </div>
       <p className="whitespace-pre-wrap text-base leading-relaxed text-ink">{p.text}</p>
@@ -294,7 +294,7 @@ function DraftCard({ p, edit }: { p: Post; edit: () => void }) {
           <div className={row}>
             <Action op="되살리기" data={data} />
             <Action op="다시 쓰기" data={data}>
-              사유에 맞춰 다시 쓰기
+              제외 이유를 반영해 다시 쓰기
             </Action>
           </div>
         </>
@@ -307,7 +307,7 @@ function DraftCard({ p, edit }: { p: Post; edit: () => void }) {
           </details>
           {brand.owner && (
             <details className={muted}>
-              <summary className="cursor-pointer">외부 검토 · {preview ? "공유 중" : "비공개"}</summary>
+              <summary className="cursor-pointer">미리보기 공유 · {preview ? "공유 중" : "비공개"}</summary>
               <div className={row + " mt-2"}>
                 {preview ? (
                   <>
@@ -319,7 +319,7 @@ function DraftCard({ p, edit }: { p: Post; edit: () => void }) {
                   </>
                 ) : (
                   <>
-                    <p>지금 본문만 7일간 공유합니다. 링크가 있으면 누구나 의견을 남길 수 있습니다.</p>
+                    <p>현재 초안 내용만 7일 동안 공유됩니다. 링크가 있는 사람은 누구나 의견을 남길 수 있습니다.</p>
                     <Action op="미리보기 공유" data={data}>
                       공개 링크 만들기
                     </Action>
@@ -338,7 +338,7 @@ function DraftCard({ p, edit }: { p: Post; edit: () => void }) {
           {p.tone && <p>요청한 느낌 · {p.tone}</p>}
           {check && <p className="text-warn">{check}</p>}
           {!accounts.some((a) => a.provider === providerOf(p.channel) && !a.problem) && (
-            <p className={muted}>계정 연결 후 다시 승인해야 게시됩니다.</p>
+            <p className={muted}>계정을 연결한 뒤 다시 승인하면 게시됩니다.</p>
           )}
           {conflict && <p className="text-warn">같은 시간에 이미 예약된 콘텐츠가 있습니다.</p>}
           {mode === "remake" ? (
@@ -429,8 +429,9 @@ export function Drafts({ excluded = false }: { excluded?: boolean }) {
             <Link href="?view=settings#cadence" className="underline">
               게시 주기 변경
             </Link>
-            {!ai && " · 입력 자료로 만든 기본 문안"}
+            {!ai && " · 입력한 내용으로 만든 초안"}
           </p>
+          {!ai && <p className={muted}>입력한 소재가 부족하면 만들 수 있는 초안만 준비합니다.</p>}
           {!s.notes.length && (
             <p className="rounded-lg border border-line px-3 py-3">
               겪은 일이나 사용자 반응을{" "}
@@ -444,7 +445,7 @@ export function Drafts({ excluded = false }: { excluded?: boolean }) {
             <div className={row}>
               <Action op="모두 다시 만들기">남은 초안 다시 만들기</Action>
               {week.length > 1 && (
-                <Form op="묶음 승인" button={"7일 내 " + week.length + "개 승인"}>
+                <Form op="묶음 승인" button={"앞으로 7일 치 초안 " + week.length + "개 승인"}>
                   {week.map((p) => (
                     <input key={p.id} type="hidden" name="posts" value={p.id} />
                   ))}
@@ -493,7 +494,7 @@ export function Calendar({ readonly = false }: { readonly?: boolean }) {
         .filter((q) => ongoing(q) && (q.status !== "예약" || !q.account || instant(q) < now))
         .map((q) => (
           <button key={q.id} onClick={() => select(q.id)} className="block text-left text-warn">
-            {q.date} · {q.status === "예약" ? (q.account ? "예약 시간 지남" : "연결 후 재승인 필요") : q.status} ·{" "}
+            {q.date} · {q.status === "예약" ? (q.account ? "예약 시간이 지났습니다" : "계정 연결 후 다시 승인해 주세요") : postStatusLabel(q.status)} ·{" "}
             {q.text.slice(0, 32)}
           </button>
         ))}
@@ -501,7 +502,7 @@ export function Calendar({ readonly = false }: { readonly?: boolean }) {
         <div className={panel}>
           <div className={row + " justify-between"}>
             <strong>
-              {p.status} · {p.error}
+              {postStatusLabel(p.status)} · {p.error}
             </strong>
             <button className={quietButton} onClick={() => select("")}>
               닫기
@@ -513,10 +514,10 @@ export function Calendar({ readonly = false }: { readonly?: boolean }) {
               {["직접 하기", "확인 불가"].includes(p.status) && (
                 <>
                   <Action op="게시 확인" data={{ id }}>
-                    실제 게시 확인함
+                    게시된 글 확인 완료
                   </Action>
                   <Action op="미게시 확인" data={{ id }} done={() => select("")}>
-                    미게시 확인 후 초안으로
+                    게시하지 않음 · 초안으로 돌리기
                   </Action>
                 </>
               )}
@@ -531,7 +532,7 @@ export function Calendar({ readonly = false }: { readonly?: boolean }) {
       </label>
       {[month, ...(double ? [next] : [])].map((m) => (
         <section key={m}>
-          <CalendarBoard posts={posts} today={today} selectedId={id} month={m} onMonth={set} onOpen={select} />
+          <CalendarBoard posts={posts.map((post) => ({ ...post, status: postStatusLabel(post.status) }))} today={today} selectedId={id} month={m} onMonth={set} onOpen={select} />
         </section>
       ))}
     </div>
@@ -577,7 +578,7 @@ export function Past() {
             </Form>
           </details>
           <Action op="다시 쓰기" data={{ id: p.id }}>
-            다른 각도로 다시 쓰기
+            다른 내용으로 다시 쓰기
           </Action>
         </article>
       ))}
