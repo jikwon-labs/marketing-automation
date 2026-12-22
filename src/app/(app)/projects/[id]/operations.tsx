@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { day, stamp } from "@/lib/studio";
+import { useStableRows } from "@/app/ui/stable-rows";
 import { quietButton } from "@/app/styles";
 import { Action, Form, panel, title, row, muted, field, useSpace } from "./shared";
 
@@ -8,6 +9,7 @@ export function InboxPage() {
   const { inbox, now, s, brand, accounts } = useSpace();
   const [filter, set] = useState("미처리");
   const rows = inbox.filter((i) => filter === "전체" || filter === (i.resolved ? "처리됨" : "미처리") || filter === i.category);
+  const ordered = useStableRows(rows, filter);
   const urgent = inbox.filter((i) => i.category === "불만" && !i.resolved && now - Date.parse(i.created) < day).length;
   return (
     <>
@@ -49,13 +51,16 @@ export function InboxPage() {
           )}
         </section>
       )}
-      <select className={field} value={filter} aria-label="처리 상태와 분류" onChange={(e) => set(e.target.value)}>
-        {["미처리", "처리됨", "전체", "질문", "불만", "구매 신호", "칭찬", "스팸", "기타"].map((k) => (
-          <option key={k}>{k}</option>
-        ))}
-      </select>
+      <div className="flex items-center gap-2">
+        <select className={field} value={filter} aria-label="처리 상태와 분류" onChange={(e) => set(e.target.value)}>
+          {["미처리", "처리됨", "전체", "질문", "불만", "구매 신호", "칭찬", "스팸", "기타"].map((k) => (
+            <option key={k}>{k}</option>
+          ))}
+        </select>
+        <button className={quietButton + " disabled:opacity-50"} disabled={!ordered.reordered} onClick={ordered.reset}>최신순</button>
+      </div>
       {!rows.length && <p className="border-t border-line pt-4">이 조건에 맞는 메시지가 없습니다.</p>}
-      {rows.map((i) => {
+      {ordered.rows.map((i) => {
         const hours = Math.floor((now - Date.parse(i.created)) / 3600000);
         return (
           <article className={panel} key={i.id}>

@@ -15,7 +15,7 @@ export type Props = Space & {
 };
 export type Fields = Record<string, string>;
 export type Run = (op: string, data?: FormData | Fields, success?: (savedSource?: string) => void) => void;
-export const SpaceContext = createContext<(Props & { run: Run; pending: boolean; name: (id: string) => string }) | null>(
+export const SpaceContext = createContext<(Props & { run: Run; pending: boolean; excluding?: string; name: (id: string) => string }) | null>(
   null,
 );
 export function useSpace() {
@@ -68,6 +68,7 @@ export function Form({
   secondary,
   source,
   busy = false,
+  before,
 }: {
   op: string;
   children?: ReactNode;
@@ -79,6 +80,7 @@ export function Form({
   secondary?: ReactNode;
   source?: string;
   busy?: boolean;
+  before?: () => void;
 }) {
   const { run, pending } = useSpace();
   const [original, setOriginal] = useState(source);
@@ -92,6 +94,7 @@ export function Form({
         const el = e.currentTarget;
         const fd = new FormData(el);
         for (const [k, v] of Object.entries(data)) fd.set(k, v);
+        before?.();
         run(op, fd, (savedSource) => {
           if (savedSource !== undefined) setOriginal(savedSource);
           if (reset) el.reset();
@@ -100,8 +103,8 @@ export function Form({
       }}
     >
       {children}
-      {changed && (
-        <p role="alert" className="text-warn">
+      {source !== undefined && (
+        <p role={changed ? "alert" : undefined} className={`fixed inset-x-4 bottom-32 z-40 mx-auto max-w-lg rounded-lg border border-line-strong bg-page p-3 shadow-box text-warn ${changed ? "" : "hidden"}`} aria-hidden={!changed}>
           편집하는 동안 내용이 바뀌었습니다. 입력한 내용을 복사해 둔 뒤 새로고침해 주세요.
         </p>
       )}

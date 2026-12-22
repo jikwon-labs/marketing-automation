@@ -102,3 +102,26 @@ test("초안 생성 상태가 완료되어도 항목의 크기가 유지된다",
     expect(await item.boundingBox()).toEqual(during);
   }
 });
+
+test("좁은 설정 화면의 말투 선택 버튼이 화면 안에 들어온다", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/demo/settings");
+  await page.evaluate(() => document.fonts.ready);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await expect(page.getByRole("group", { name: "말투" }).getByRole("button", { name: "전문적으로" })).toBeVisible();
+});
+
+test("예약 충돌 알림이 도착해도 열린 목록의 항목은 움직이지 않는다", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/demo/clash");
+  await page.evaluate(() => document.fonts.ready);
+  await page.getByRole("button", { name: /^알림/ }).click();
+  const panel = page.getByRole("dialog", { name: "알림 목록" });
+  const existing = panel.getByRole("link", { name: /게시 후 24시간 동안 답글/ });
+  const before = await existing.boundingBox();
+  const incoming = panel.getByRole("link", { name: /같은 시간에 콘텐츠를 예약했어요/ });
+  await expect(incoming).toBeVisible({ timeout: 10_000 });
+  expect(await existing.boundingBox()).toEqual(before);
+  await panel.getByRole("button", { name: "최신순" }).click();
+  await expect(panel.getByRole("listitem").first()).toContainText("같은 시간에 콘텐츠를 예약했어요");
+});

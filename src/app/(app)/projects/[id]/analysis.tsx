@@ -1,4 +1,5 @@
 "use client";
+import { useStableRows } from "@/app/ui/stable-rows";
 import { useState } from "react";
 import { LineChart } from "@/app/ui/line-chart";
 import { Segment } from "@/app/ui/segment";
@@ -324,6 +325,7 @@ export function Stats() {
 }
 export function Insight() {
   const { s, brand: b, ai } = useSpace();
+  const answers = useStableRows(s.advice.slice(1));
   return (
     <>
       <h1 className={title}>3일 성과 분석</h1>
@@ -359,12 +361,17 @@ export function Insight() {
           <textarea className={field} name="text" placeholder="어떤 점이 궁금하세요?" required maxLength={500} />
         </Form>
       </section>
-      {s.advice.map((n) => (
-        <article key={n.id} className={panel}>
-          <h2>{kindLabel(n.kind)}</h2>
-          <p className="whitespace-pre-line">{n.text}</p>
-        </article>
-      ))}
+      <section className={panel}>
+        <h2>최근 답변</h2>
+        <div className="h-44 overflow-y-auto whitespace-pre-line" tabIndex={0}>
+          {s.advice[0] ? (
+            <div key={s.advice[0].id} className="space-y-2">
+              <h3 className={sub}>{kindLabel(s.advice[0].kind)}</h3>
+              <p>{s.advice[0].text}</p>
+            </div>
+          ) : <p className={muted}>아직 답변이 없습니다.</p>}
+        </div>
+      </section>
       <h2 className={sub}>다음 달 전략</h2>
       {["기능 이해", "대화 유도", "사이트 방문"].map((k, i) => (
         <details className={panel} key={k}>
@@ -401,6 +408,13 @@ export function Insight() {
           </h2>
           <p className="whitespace-pre-line">{n.text}</p>
         </div>
+      ))}
+      {answers.rows.length > 0 && <h2 className={sub}>이전 답변</h2>}
+      {answers.rows.map((n) => (
+        <article key={n.id} className={panel}>
+          <h2>{kindLabel(n.kind)}</h2>
+          <p className="whitespace-pre-line">{n.text}</p>
+        </article>
       ))}
     </>
   );

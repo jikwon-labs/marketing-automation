@@ -15,7 +15,7 @@ export function Segment<T extends string>({
   mark?: (option: T) => ReactNode;
 }) {
   return (
-    <div role="group" aria-label={label} className="inline-flex shrink-0 rounded-lg border border-line p-0.5">
+    <div role="group" aria-label={label} className="inline-flex max-w-full flex-wrap rounded-lg border border-line p-0.5">
       {options.map((option) => (
         <button
           key={option}

@@ -27,13 +27,15 @@ export default async function Review({ params }: PageProps<"/review/[token]">) {
       {sentences(row.body).map((sentence, i) => (
         <section className="space-y-2 rounded-xl border border-line p-4" key={i}>
           <p className="text-lg text-ink">{sentence}</p>
-          {comments
-            .filter((c) => c.sentence === i)
-            .map((c, j) => (
-              <p key={j} className="border-l-2 border-accent pl-3">
-                {c.body}
-              </p>
-            ))}
+          <div className="h-24 overflow-y-auto space-y-2" tabIndex={0} aria-label="문장에 남긴 의견">
+            {comments
+              .filter((c) => c.sentence === i)
+              .map((c, j) => (
+                <p key={j} className="border-l-2 border-accent pl-3">
+                  {c.body}
+                </p>
+              ))}
+          </div>
           <form className="flex gap-2" action={comment.bind(null, token, i)}>
             <input
               name="text"

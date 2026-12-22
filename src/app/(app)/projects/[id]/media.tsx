@@ -59,7 +59,7 @@ export function Picture({ src, alt = "" }: { src: string; alt?: string }) {
       width={200}
       height={250}
       alt={alt || "첨부 이미지"}
-      className="h-auto max-h-72 max-w-full rounded-lg object-contain"
+      className="h-[250px] w-[200px] max-w-full rounded-lg object-contain object-left"
     />
   );
 }
@@ -78,11 +78,14 @@ export function Media({
   const [status, set] = useState("");
   const [card, show] = useState(false);
   const [active, setActive] = useState<AbortController>();
+  const [preview, setPreview] = useState("");
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
   useEffect(() => () => active?.abort(), [active]);
   async function upload(file?: File, color?: string) {
     if (active) return;
     const controller = new AbortController();
     setActive(controller);
+    if (file) setPreview(URL.createObjectURL(file));
     onBusy?.(true);
     set("이미지 저장 중");
     try {
@@ -98,15 +101,21 @@ export function Media({
       set("이미지를 저장하지 못했습니다. 12MB 이하의 JPG, PNG, WebP를 선택해 주세요.");
     } finally {
       setActive(undefined);
+      setPreview("");
       onBusy?.(false);
     }
   }
   return (
     <div className="space-y-2">
-      {image ? (
+      {image || active ? (
         <>
-          <Picture src={image} />
-          <button type="button" className={quietButton} onClick={() => onChange("")}>
+          <div className="relative h-[250px] w-[200px] max-w-full">
+            {image ? <Picture src={image} /> : preview ? (
+              <Image src={preview} alt="첨부 이미지" unoptimized width={200} height={250} className="h-full w-full rounded-lg object-contain object-left" />
+            ) : <div className="h-full rounded-lg bg-hover" />}
+            {active && <span role="status" className="absolute inset-x-0 bottom-0 rounded bg-page/90 p-2 text-center">{status}</span>}
+          </div>
+          <button type="button" className={quietButton} disabled={!!active} onClick={() => onChange("")}>
             이미지 삭제
           </button>
         </>
@@ -150,7 +159,7 @@ export function Media({
             ))}
         </fieldset>
       )}
-      {status && <p role="status">{status}</p>}
+      {status && !active && <p role="status">{status}</p>}
     </div>
   );
 }
