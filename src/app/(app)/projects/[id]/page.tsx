@@ -19,7 +19,6 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
       {...data}
       projects={projects}
       connectError={query.error === "connect"}
-      ai={!!(process.env.CLAUDE_MODEL && process.env.ANTHROPIC_API_KEY)}
       videoReady={!!process.env.SUPABASE_SERVICE_ROLE_KEY}
       mail={!!(process.env.RESEND_API_KEY && process.env.MAIL_FROM)}
       worker={!!process.env.CRON_SECRET}

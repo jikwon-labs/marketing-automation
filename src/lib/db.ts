@@ -1,4 +1,5 @@
 import "server-only";
+import { aiOverview, encryptionReady } from "./quota";
 import postgres from "postgres";
 import { initial, type Brand, type Studio, type Provider, type Content } from "./studio";
 import { supabaseEnv } from "./env";
@@ -105,6 +106,7 @@ export async function loadSpace(id: string, user: string) {
  ) totals), '[]'::jsonb) revenue
  from private.tracking t where brand=${id} order by created desc`;
     return {
+      ...(await aiOverview(sql, id, brand.owner)),
       inbox: [...inbox],
       previews: [...previews],
       feedback: [...feedback],
@@ -119,7 +121,7 @@ export async function loadSpace(id: string, user: string) {
       accounts: [...accounts],
       links: [...links],
       revenueKey: keys.length > 0,
-      revenueReady: /^[a-f0-9]{64}$/i.test(process.env.TOKEN_KEY ?? ""),
+      revenueReady: encryptionReady(),
       profile: profile ?? null,
       personal: personal ?? null,
     };

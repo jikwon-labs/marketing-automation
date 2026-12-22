@@ -10,6 +10,7 @@ import { cadenceSource, projectSource, channels, stamp, topics, kindLabel, postS
 import { RevenuePanel, LinkRevenue } from "./revenue-panel";
 import { Picture, Media } from "./media";
 import { useSpace, Action, Copy, Form, panel, title, row, field, muted, sub } from "./shared";
+import { AiSettings } from "./ai-settings";
 import { PageMaterials } from "./page-materials";
 
 function NoteEditor({ memory, item, done }: { memory: boolean; item?: Note; done?: () => void }) {
@@ -262,6 +263,7 @@ export function Config() {
       ) : (
         <p>프로젝트 정보와 연결 계정은 소유자가 관리합니다.</p>
       )}
+      <AiSettings />
       <section id="cadence" className={panel + " scroll-mt-20"}>
         <h2 className={sub}>게시 주기</h2>
         {!worker && <p className="text-warn">자동 작업이 설정되지 않았습니다. 초안 만들기와 예약 관리는 직접 할 수 있습니다.</p>}

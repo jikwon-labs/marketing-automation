@@ -543,3 +543,71 @@ test("서점 모임을 알리고 시간 변경 뒤 관련 글을 다시 검토�
   await expect(page.getByRole("img", { name: "첨부 이미지" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
 });
+
+test("소유자가 Claude와 OpenAI, Codex 연결을 교체해도 원문은 보이지 않는다", async ({ page }) => {
+  await login(page);
+  await addProject(page, "팀 AI 설정 시험");
+  await page.goto(page.url() + "?view=settings");
+  const panel = page.locator("#ai-settings");
+  await expect(panel.getByText("AI 연결 · 등록 전")).toBeVisible();
+  if (process.env.E2E_AI_SETTINGS !== "1") {
+    await expect(panel.getByText(/TOKEN_KEY/)).toBeVisible();
+    await expect(panel.getByLabel(/^Claude API 키/)).toHaveCount(0);
+    return;
+  }
+  const key = "sk-ant-" + randomUUID();
+  const budget = panel.getByLabel("월 예산(미국 달러)");
+  await panel.getByLabel(/^Claude API 키/).fill(key);
+  await budget.fill("0");
+  await panel.getByRole("button", { name: "등록", exact: true }).click();
+  await expect(panel.getByText("AI 연결 · Claude API 키 등록됨")).toBeVisible();
+  await expect(panel.getByText(/남은 예산이 없어/)).toBeVisible();
+  await page.reload();
+  expect(await page.content()).not.toContain(key);
+  await budget.fill("2.35");
+  await panel.getByRole("button", { name: "예산 저장" }).click();
+  await expect(panel.getByText(/남은 예산 \$2.35/)).toBeVisible();
+  await panel.getByRole("button", { name: "연결 교체" }).click();
+  await expect(panel.getByLabel("새 Claude API 키")).toHaveValue("");
+  await panel.getByLabel("새 Claude API 키").fill(key + "2");
+  await budget.fill("0");
+  await panel.getByRole("button", { name: "새 연결 저장" }).click();
+  await expect(panel.getByText(/남은 예산이 없어/)).toBeVisible();
+  await expect(panel.getByLabel("새 Claude API 키")).toHaveCount(0);
+  await panel.scrollIntoViewIfNeeded();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await panel.screenshot({ path: test.info().outputPath("claude-settings.png") });
+  const replace = panel.getByRole("button", { name: "연결 교체" });
+  const save = panel.getByRole("button", { name: "새 연결 저장" });
+  await replace.click();
+  const select = panel.getByLabel("연결 방식");
+  await panel.getByLabel("새 Claude API 키").fill(key);
+  await select.selectOption("openai");
+  await expect(panel.getByLabel("새 OpenAI API 키")).toHaveValue("");
+  await panel.getByLabel("새 OpenAI API 키").fill("sk-proj-" + randomUUID());
+  await save.click();
+  await expect(panel.getByText("AI 연결 · OpenAI API 키 등록됨")).toBeVisible();
+  await replace.click();
+  await select.selectOption("codex");
+  if (process.env.E2E_CODEX_IMAGE) {
+    const token = randomUUID();
+    await panel.getByLabel("새 Codex 액세스 토큰").fill(token);
+    await panel.getByLabel("월 실행 한도(회)").fill("0");
+    await save.click();
+    await expect(panel.getByText("AI 연결 · Codex 액세스 토큰 등록됨")).toBeVisible();
+    await page.reload();
+    expect(await page.content()).not.toContain(token);
+    await expect(panel.getByText(/남은 횟수가 없어/)).toBeVisible();
+    await panel.getByLabel("월 실행 한도(회)").fill("12");
+    await panel.getByRole("button", { name: "한도 저장" }).click();
+    await expect(panel.getByText(/남은 횟수 12회/)).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await panel.screenshot({ path: test.info().outputPath("codex-settings.png") });
+  } else {
+    await expect(panel.getByText(/MORAK_CODEX_IMAGE/)).toBeVisible();
+    await expect(save).toBeDisabled();
+  }
+  page.once("dialog", (dialog) => dialog.accept());
+  await panel.getByRole("button", { name: "연결 삭제" }).click();
+  await expect(panel.getByText("AI 연결 · 등록 전")).toBeVisible();
+});

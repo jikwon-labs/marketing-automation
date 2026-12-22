@@ -3,11 +3,9 @@
 import { z } from "zod";
 import { InputError, ensure } from "@/lib/input";
 import { withProject } from "@/lib/project-action";
-import { chargeAI } from "@/lib/quota";
+import { aiRequest, chargeAI } from "@/lib/quota";
 import { readMaterials } from "@/lib/page-materials";
 import { disclosure, draftStrategies, spelling, type Suggestion } from "@/lib/quality";
-
-const enabled = () => !!(process.env.ANTHROPIC_API_KEY && process.env.CLAUDE_MODEL);
 
 function message(error: unknown, fallback: string) {
   return error instanceof InputError ? error.message : fallback;
@@ -15,12 +13,13 @@ function message(error: unknown, fallback: string) {
 
 export async function strategies(id: string, version: number) {
   try {
-    const { b, s } = await withProject(id, version, async ({ sql, user, b, s }) => {
-      ensure(enabled(), "AI 연결 설정을 확인해 주세요.");
+    const { b, s, ai } = await withProject(id, version, async ({ sql, user, b, s }) => {
+      const ai = await aiRequest(sql, id, user, "전략 초안");
+      ensure(ai, "AI 연결 설정을 확인해 주세요.");
       await chargeAI(sql, id, user, "전략 초안");
-      return { b, s };
+      return { b, s, ai };
     });
-    return { plans: await draftStrategies(b, s), error: "" };
+    return { plans: await draftStrategies(b, s, ai), error: "" };
   } catch (error) {
     return { plans: [], error: message(error, "전략을 만들지 못했습니다. 잠시 후 다시 시도해 주세요.") };
   }
@@ -30,11 +29,13 @@ export async function proofread(id: string, version: number, input: string) {
   const suggestions: Suggestion[] = [];
   try {
     const text = z.string().min(1).max(6000).parse(input);
-    await withProject(id, version, async ({ sql, user }) => {
-      if (enabled()) await chargeAI(sql, id, user, "글 검수");
+    const ai = await withProject(id, version, async ({ sql, user }) => {
+      const request = await aiRequest(sql, id, user, "글 검수");
+      if (request) await chargeAI(sql, id, user, "글 검수");
+      return request;
     });
     suggestions.push(...disclosure(text));
-    if (enabled()) suggestions.push(...(await spelling(text)));
+    if (ai) suggestions.push(...(await spelling(text, ai)));
     return { suggestions, error: "" };
   } catch (error) {
     return { suggestions, error: message(error, "맞춤법 검사를 마치지 못했습니다. 잠시 후 다시 시도해 주세요.") };

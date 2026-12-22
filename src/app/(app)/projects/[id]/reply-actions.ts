@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import { ensure, InputError } from "@/lib/input";
 import { withProject } from "@/lib/project-action";
 import { tokenFor } from "@/lib/providers";
-import { chargeAI } from "@/lib/quota";
+import { aiRequest, chargeAI } from "@/lib/quota";
 import { draftReply } from "@/lib/reply-draft";
 import { validateReply, sendReply, pendingReplies, moderateReply, metaId } from "@/lib/reply-api";
 import { inbound, account, reserve, finish } from "@/lib/reply-store";
@@ -18,11 +18,12 @@ export async function suggestReply(id: string, version: number, item: string) {
   try {
     const message = await withProject(id, version, async ({ sql, user }) => {
       const m = await inbound(sql, id, z.uuid().parse(item));
-      ensure(process.env.ANTHROPIC_API_KEY && process.env.CLAUDE_MODEL, "AI 키와 모델을 설정해 주세요.");
+      const ai = await aiRequest(sql, id, user, "답글 초안");
+      ensure(ai, "소유자가 프로젝트 설정에서 AI를 연결해야 합니다.");
       await chargeAI(sql, id, user, "답글 초안", item);
-      return m;
+      return { body: m.body, category: m.category, ai };
     });
-    return { draft: await draftReply(message.body, message.category) };
+    return { draft: await draftReply(message.body, message.category, message.ai) };
   } catch (e) {
     return { error: problem(e) };
   }

@@ -6,7 +6,7 @@ import { advise, ensure, generate, InputError, note, remake } from "./planner";
 import { eventLabel, noteAnchor, projectPromotion, promotion } from "./promotion";
 import { dateOf, notify, type Content, type Post, type Studio } from "./studio";
 
-import { chargeAI, generationActions } from "./quota";
+import { aiRequest, chargeAI, generationActions } from "./quota";
 export { generationActions } from "./quota";
 type Request = {
   id: string;
@@ -27,13 +27,13 @@ function writingSource(p: Post) {
 export async function runGeneration({ id, version, user, op, key, text, reason, channel }: Request) {
   ensure(generationActions.includes(op));
   const conflict = "프로젝트 내용이 바뀌었습니다. 바뀐 내용을 확인한 뒤 다시 시도해 주세요.";
-  const { b, s, request } = await db().begin(async (sql) => {
+  const { b, s, request, ai } = await db().begin(async (sql) => {
     const b = await access(sql, id, user, true);
     ensure(b && (op !== "시작" || b.owner), "이 프로젝트에서 해당 작업을 할 권한이 없습니다.");
     const { s, version: current } = await studio(sql, id);
     ensure(current === version, conflict);
     const request = await chargeAI(sql, id, user, op, key);
-    return { b, s, request };
+    return { b, s, request, ai: await aiRequest(sql, id, user, op) };
   });
 
   // 외부 응답을 기다리는 동안 다른 사용자의 저장과 예약 게시가 진행될 수 있다.
@@ -43,7 +43,7 @@ export async function runGeneration({ id, version, user, op, key, text, reason, 
   const post = s.posts.find((p) => p.id === key);
   if (op === "질문") {
     ensure(text && text.length <= 500);
-    const answer = note(user, text, await advise(b, s, text));
+    const answer = note(user, text, await advise(b, s, text, ai));
     apply = (latest) => {
       latest.advice.unshift(answer);
       notify(latest, "조언", "답변을 확인해 주세요.", "advice");
@@ -52,9 +52,10 @@ export async function runGeneration({ id, version, user, op, key, text, reason, 
     const targets = s.posts.filter((p) => p.status === "초안" && (op === "모두 다시 만들기" || p.id === key));
     ensure(targets.length, "이미 처리한 초안입니다.");
     const before = structuredClone(targets);
-    await remake(b, s, targets, reason);
+    const { count, partial } = await remake(b, s, targets, reason, ai);
+    if (partial) message = count + "개를 다시 만들었습니다. " + partial;
     apply = (latest) => {
-      for (const [index, updated] of targets.entries()) {
+      for (const [index, updated] of targets.slice(0, count).entries()) {
         const target = latest.posts.find((p) => p.id === updated.id);
         ensure(target && equal(target, before[index]), conflict);
         ensure(!latest.posts.some((p) => p.id !== updated.id && p.text === updated.text), conflict);
@@ -71,7 +72,10 @@ export async function runGeneration({ id, version, user, op, key, text, reason, 
           ? note(user, "검색 질문", text + "\n" + b.features)
           : undefined;
     if (op === "소재로 만들기") ensure(material);
-    const made = await generate(b, { ...s, posts: [...s.posts] }, user, { material, original, channel });
+    let partial = "";
+    const made = await generate(b, { ...s, posts: [...s.posts] }, user, {
+      material, original, channel, onPartial: (reason) => { partial = reason; },
+    }, ai);
     const event = material ? promotion(material.text, noteAnchor(material)) :
       original ? original.event ?? promotion(original.source, original.date) : projectPromotion(b, s, dateOf());
     if (!made.length && event && op !== "시작")
@@ -112,7 +116,7 @@ export async function runGeneration({ id, version, user, op, key, text, reason, 
       if (made.length) notify(latest, "초안", "새 초안 " + made.length + "개를 검토해 주세요.", "drafts");
     };
     next = "drafts";
-    message = made.length ? made.length + "개를 만들었습니다." :
+    message = made.length ? (made.length + "개를 만들었습니다. " + partial).trim() :
       "초안을 만들지 못했습니다. 일정과 소재를 확인해 주세요.";
   }
 

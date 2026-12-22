@@ -15,9 +15,10 @@ import {
 import { beforeEvent, eventCopy, eventLabel, noteAnchor, projectPromotion, promotion } from "./promotion";
 import { nextFreeTime, sameSlot, type Slot } from "./slot";
 
-import { claude } from "./claude";
+import type { AiRequest } from "./quota";
+import { generateText } from "./ai-text";
 export { ensure, InputError } from "./input";
-import { ensure } from "./input";
+import { ensure, InputError } from "./input";
 export function note(author: string, kind: string, text: string, reason = "", image = ""): Note {
   return { id: crypto.randomUUID(), author, kind, text, reason, image, at: new Date().toISOString() };
 }
@@ -61,10 +62,11 @@ const summaries = (s: Studio, b: Brand) => ({
     .map((p) => [p.text, p.reason]),
   previous: s.posts.slice(0, 25).map((p) => p.text.slice(0, 120)),
 });
-export async function advise(b: Brand, s: Studio, question: string) {
-  const reply = await claude(
+export async function advise(b: Brand, s: Studio, question: string, ai?: AiRequest) {
+  const reply = await generateText(
     "질문에 직접 답하고 근거가 되는 수치를 제시합니다. 판단하기 어렵다면 어떤 자료가 부족한지 설명합니다. 다음 글 예시가 필요한 질문에만 예시를 적습니다. 기법 F22는 집계가 끝나기 전에 결론을 내리지 않는 방법, S28은 반응이 좋았던 유형에 새 유형을 섞는 실험입니다.",
     { ...summaries(s, b), question },
+    ai,
   );
   return (
     reply ??
@@ -141,16 +143,17 @@ function compose(
     ai: old?.ai ?? false,
   };
 }
-async function enhance(b: Brand, s: Studio, batch: Post[]) {
+async function enhance(b: Brand, s: Studio, batch: Post[], ai?: AiRequest) {
   // 날짜와 신청 조건이 있는 글은 원문을 그대로 조합해 모델이 숫자를 바꾸지 않게 한다.
   const posts = batch.filter((p) => !p.event);
   if (!posts.length) return;
-  const raw = await claude(
+  const raw = await generateText(
     "각 항목의 순서와 개수를 유지해 게시글 본문 문자열 JSON 배열만 반환합니다. 스레드는 450자 안쪽 대화체로, 인스타그램은 별도 구성과 해시태그로 작성합니다. 각 글은 다른 글을 읽지 않아도 주제와 행동 방법을 알 수 있게 완결합니다. 작성자의 홍보 요청을 그대로 인용하지 않습니다. source의 사실만 사용하고 다른 글과 같은 이야기를 반복하지 않습니다. tone의 수정 요청과 사용자가 선호하는 문체를 따릅니다. 기능이나 실제 사례를 바로 소개하고, 범용 도입문이나 근거 없는 질문, 인위적인 감탄사로 글을 채우지 않습니다.",
     {
       ...summaries(s, b),
       items: posts.map(({ kind, source, channel, tone, history }) => ({ kind: kindLabel(kind), source, channel, tone, history })),
     },
+    ai,
   );
   if (!raw) return;
   const texts = JSON.parse(raw.replace(/^```(?:json)?|```$/g, "").trim());
@@ -160,11 +163,27 @@ async function enhance(b: Brand, s: Studio, batch: Post[]) {
     p.text = texts[i].trim();
   });
 }
+// 뒤 묶음이 실패하면 완성한 묶음만 남긴다. 실패한 묶음의 기본 문안은 게시하지 않는다.
+async function enhanceBatches(b: Brand, s: Studio, drafts: Post[], ai?: AiRequest) {
+  for (let i = 0; i < drafts.length; i += 6) {
+    try {
+      await enhance(b, s, drafts.slice(i, i + 6), ai);
+    } catch (error) {
+      if (!i) throw error;
+      const remaining = drafts.length - i;
+      drafts.splice(i);
+      const reason = error instanceof InputError ? error.message : "AI 응답을 확인하지 못했습니다.";
+      return remaining + "개는 처리하지 못했습니다. " + reason;
+    }
+  }
+}
+
 export async function generate(
   b: Brand,
   s: Studio,
   author: string,
-  options: { material?: Note; original?: Post; channel?: Slot["channel"]; from?: string; days?: number } = {},
+  options: { material?: Note; original?: Post; channel?: Slot["channel"]; from?: string; days?: number; onPartial?: (reason: string) => void } = {},
+  ai?: AiRequest,
 ) {
   const { material, original, channel = "스레드", from = addDays(dateOf(), 1), days } = options;
   const projectEvent = projectPromotion(b, s, dateOf());
@@ -199,7 +218,8 @@ export async function generate(
     if (p.event && (!beforeEvent(p, p.event) || !p.text)) continue;
     batch.push(p);
   }
-  for (let i = 0; i < batch.length; i += 6) await enhance(b, s, batch.slice(i, i + 6));
+  const partial = await enhanceBatches(b, s, batch, ai);
+  if (partial) options.onPartial?.(partial);
   const used = new Set(s.posts.flatMap((p) => [p.text, ...p.history]));
   const unique = batch.filter((p) => {
     if (!p.text || used.has(p.text)) return false;
@@ -212,7 +232,7 @@ export async function generate(
   }
   return unique;
 }
-export async function remake(b: Brand, s: Studio, posts: Post[], tone: string) {
+export async function remake(b: Brand, s: Studio, posts: Post[], tone: string, ai?: AiRequest) {
   const drafts: Post[] = [];
   for (const p of posts) {
     ensure(p.status === "초안" && p.revision < 10, "초안마다 최대 10회까지 다시 만들 수 있습니다.");
@@ -222,13 +242,14 @@ export async function remake(b: Brand, s: Studio, posts: Post[], tone: string) {
     drafts.push({ ...p, event: next.event, eventReview: false, text: next.text,
       why: next.why, history: [...p.history, p.text], tone, revision: p.revision + 1 });
   }
-  for (let i = 0; i < drafts.length; i += 6) await enhance(b, s, drafts.slice(i, i + 6));
+  const partial = await enhanceBatches(b, s, drafts, ai);
   ensure(
     drafts.every((p) => Boolean(p.text) && !p.history.includes(p.text) && !s.posts.some((q) => q.id !== p.id && q.text === p.text)) &&
       new Set(drafts.map((p) => p.text)).size === drafts.length,
     "다른 내용을 만들 소재가 부족합니다. 소재를 추가하거나 직접 수정해 주세요.",
   );
   drafts.forEach((draft, index) => Object.assign(posts[index], draft));
+  return { count: drafts.length, partial };
 }
 export function report(s: Studio, start: number, end: number) {
   const rows = s.posts.filter((p) => p.published && Date.parse(p.published) >= start && Date.parse(p.published) < end);

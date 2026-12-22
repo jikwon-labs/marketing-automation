@@ -4,8 +4,8 @@ select plan(5);
 
 create temporary table protected_tables as
 select c.oid, c.relrowsecurity from pg_class c join pg_namespace n on n.oid=c.relnamespace
-where n.nspname='private' and relname in ('video','reply_attempt','ad_account','ad_action','revenue_key','revenue');
-select is((select count(*) from protected_tables where relrowsecurity),6::bigint,'기능별 테이블에 모두 행 보안 적용');
+where n.nspname='private' and relname in ('video','reply_attempt','ad_account','ad_action','revenue_key','revenue','ai_key','ai_usage');
+select is((select count(*) from protected_tables where relrowsecurity),8::bigint,'기능별 테이블에 모두 행 보안 적용');
 select is((select count(*) from protected_tables cross join (values ('anon'),('authenticated')) as roles(r)
   where has_table_privilege(r,oid,'select,insert,update,delete,truncate,references,trigger')),0::bigint,
   '브라우저에서 비공개 데이터에 직접 접근할 수 없다');

@@ -2,7 +2,7 @@
 
 ## 로컬에서 확인하기
 
-처음 설치할 때는 README 순서로 실행한다. 이미 로컬 DB를 사용 중이면 `supabase migration up --local`을 실행한다. 기존 데이터를 비우지 않는다. 앱은 로컬 Supabase 주소가 `http://127.0.0.1:54321`일 때 기본 로컬 DB에 연결한다. 다른 환경은 같은 Supabase 프로젝트의 서버용 `DATABASE_URL`을 지정한다. DB 주소와 모든 API 키는 서버 환경 변수로만 관리한다.
+처음 설치할 때는 README 순서로 실행한다. 이미 로컬 DB를 사용 중이면 `supabase migration up --local`을 실행한다. 기존 데이터를 비우지 않는다. 앱은 로컬 Supabase 주소가 `http://127.0.0.1:54321`일 때 기본 로컬 DB에 연결한다. 다른 환경은 같은 Supabase 프로젝트의 서버용 `DATABASE_URL`을 지정한다. DB 주소와 서버 암호화 키는 서버 환경 변수로만 관리한다. AI 키와 토큰은 프로젝트별로 등록한다(DECISIONS 11차 69번).
 
 - `/`에서 로그인한 뒤 첫 프로젝트의 소개, 경험, 계정, 팀원을 차례로 설정한다. 소개 외에는 건너뛸 수 있다. 그 다음 프로젝트는 소개만 받는다.
 - `/demo/login`은 실제 로그인 없이 예시를 보는 화면이다. 배포 환경에서는 `DEMO_PAGES=1`로 켜야 보인다.
@@ -30,8 +30,8 @@
 | 설정 | 용도 |
 | --- | --- |
 | `GOOGLE_LOGIN=1` | [Supabase Google 로그인](https://supabase.com/docs/guides/auth/social-login/auth-google)을 설정한 뒤 켠다. Supabase에서 앱의 `/auth/google`을 리디렉션 허용 목록에 넣는다. Google 콘솔에는 Supabase Auth의 콜백을 등록한다. 로그인 이메일이 일치하는 Google 사용자만 초대 링크로 참여한다. 로컬 시험용 메일 로그인은 기본으로 남겨 두었다. |
-| `ANTHROPIC_API_KEY`, `CLAUDE_MODEL` | 두 값이 모두 있으면 [Messages API](https://platform.claude.com/docs/en/api/messages/create)를 호출한다. 소개, 말투, 선택한 글 재료, 최근 글과 제외 사유, 메모리, 전략, 반응 요약이 전달된다. 설정 전에는 입력한 텍스트를 조합해 기본 문안을 제공한다. 인물과 고객의 개인 정보를 소재에 넣지 않는다. |
-| `TOKEN_KEY` | 외부 OAuth 토큰을 암호화한다. 무작위 32바이트를 64자리 16진수로 넣는다. 교체하면 기존 연결에 재로그인이 필요하고 매출 서명 키도 다시 발급해야 한다. |
+| `TOKEN_KEY` | 외부 OAuth 토큰과 매출 서명 키, 프로젝트별 AI 키와 토큰을 암호화한다. 무작위 32바이트를 64자리 16진수로 넣는다. 교체하면 기존 연결에 재로그인이 필요하고 매출 서명 키도 다시 발급해야 한다. AI 연결은 프로젝트별로 다시 등록한다. |
+| `MORAK_CODEX_IMAGE` | Codex 액세스 토큰을 쓸 때만 필요하다. 아래에서 만든 Docker 이미지 ID 전체를 지정한다. |
 | `THREADS_CLIENT_ID`, `THREADS_CLIENT_SECRET` | [스레드](https://developers.facebook.com/documentation/threads/get-started/get-access-tokens-and-permissions) OAuth 콜백은 `/connect/threads/callback`이다. `THREADS_EXTRAS=1`을 켜고 다시 연결하면 스토리 공유와 키워드 검색 권한도 요청한다. [Meta의 공식 예제](https://github.com/fbsamples/threads_api/blob/main/src/index.js)를 참고했다. |
 | `INSTAGRAM_CLIENT_ID`, `INSTAGRAM_CLIENT_SECRET`, `INSTAGRAM_VERSION` | [인스타그램 로그인](https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/business-login) 콜백은 `/connect/instagram/callback`이다. 이미지 한 장과 여러 장, 릴스 게시를 지원한다. 게시 시점에만 미디어의 임시 공개 주소를 발급한다. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | 로그인과 별도로 GA4와 Search Console을 읽는다. 콜백은 `/connect/ga4/callback`, `/connect/gsc/callback`이다. 각각 GA4 속성 번호와 사이트 속성을 입력한다. 가입은 sign_up 이벤트를 센다. |
@@ -42,10 +42,31 @@
 
 ## 처음 연결하는 순서
 
-1. `.env.local` 또는 배포 환경에 `ANTHROPIC_API_KEY`, `CLAUDE_MODEL`, `TOKEN_KEY`를 넣는다. 암호화 키는 `openssl rand -hex 32`로 만든다. 키를 채팅이나 저장소에 남기지 않는다.
+1. 서버의 `.env.local` 또는 배포 환경에 `TOKEN_KEY`가 없으면 `openssl rand -hex 32`로 만들어 넣고 서버를 다시 시작한다. 기존 값은 유지한다. 프로젝트 소유자가 ‘프로젝트 설정 → AI 연결’에서 연결 방식을 고른 뒤 인증 정보와 월 한도를 입력하고 ‘등록’을 누른다. 키를 채팅이나 저장소에 남기지 않는다.
 2. 스레드 앱의 키와 콜백을 설정하고 채널에서 연결한다. 이어서 인스타그램을 연결한다. 소유자가 채널의 ‘연결 점검’을 누르면 현재 조회 결과와 저장된 기록을 비교할 수 있다. 연령대는 시간별 수집 때 가져온다. 조회할 수 없으면 이유를 표시한다.
 3. 외부에서 열리는 HTTPS 주소를 `APP_URL`에 넣고 콜백을 맞춘다. 동영상은 Storage도 설정한다. 아래 예약 실행을 설정하기 전에 예약 목록과 계정, 문구를 확인한다. 첫 실계정 게시는 계정과 문구를 보여 주고 승인을 받은 뒤 진행한다.
 4. GA4·Search Console, 웹훅, 메일, 광고 계정 순으로 필요한 항목을 연결한다. 웹훅 설정 뒤에는 두 채널의 권한을 다시 받는다.
+
+## 프로젝트별 AI 연결과 한도
+
+- 기존 서버 공용 `ANTHROPIC_API_KEY`와 `CLAUDE_MODEL`은 읽지 않는다. 기존 Claude 키는 그대로 쓴다. 키가 없으면 소유자가 등록한다. 등록할 때는 형식만 검사한다. 첫 요청에서 접근이 거절되면 키와 권한을 확인한다. 키를 등록하지 않으면 기본 문안과 광고 표시 검사를 쓸 수 있다.
+- 소유자도 저장한 키와 토큰 원문을 조회할 수 없다. ‘연결 교체’와 ‘연결 삭제’는 모락에 저장한 값에만 적용된다. 이전 키를 폐기하려면 발급처에서도 처리한다. 이미 보낸 요청은 취소되지 않는다. 키를 바꿔도 이번 달 사용량은 유지된다.
+- 팀원은 초안과 다시 쓰기, 질문, 전략 추천, 글 검수와 답글 초안에 같은 키를 쓴다. 작업에 따라 프로젝트 소개, 말투, 글 재료, 최근 글과 제외 사유, 메모리, 전략, 반응 요약 또는 작성 중인 본문이 전달된다. 소재에 고객의 개인정보를 넣지 않는다. 답글은 사용자가 AI 초안을 요청할 때만 받은 메시지를 보낸다.
+- 두 API의 월 예산은 미국 달러로 0부터 10,000까지 입력한다. 한국 시간으로 매월 1일 0시부터 새로 센다. 0달러는 AI 요청을 모두 중지한다. 소유자는 이번 달 팀원별 요청 수, 확인된 토큰 수와 추정 비용을 볼 수 있다. 자동 초안도 같은 한도를 쓰며 사용량은 따로 표시한다. 자동 작업과 여러 묶음에 걸친 요청까지 포함해 프로젝트마다 한 시간에 최대 30번까지 AI를 호출한다. 다른 서비스로 자동 전환하지 않는다.
+- Claude는 [Messages API](https://platform.claude.com/docs/en/api/messages/create)와 [Claude Sonnet 4.6 표준 단가](https://platform.claude.com/docs/en/about-claude/pricing)를 적용한다. 입력 100만 토큰당 3달러, 출력 100만 토큰당 15달러로 계산한다.
+- OpenAI API 키로는 [Responses API](https://developers.openai.com/api/docs/guides/text)를 호출한다. [GPT-5.4 mini 표준 단가](https://developers.openai.com/api/docs/models/gpt-5.4-mini)를 적용한다. 100만 토큰당 입력 0.75달러, 캐시 입력 0.075달러, 출력 4.50달러로 계산한다. 응답 저장을 끄고 요청마다 100만분의 1달러 단위로 올림한다.
+- 두 API 모두 호출 전에 텍스트 요청 본문의 UTF-8 바이트 수에 512를 더한 입력량과 출력 5,000토큰을 가정해 금액을 확보한다. 잔액이 이보다 적으면 요청을 보내지 않는다. 응답의 토큰 수로 다시 계산하며, 거절이 확실하면 보류액을 푼다. 응답 유실이나 사용량 누락 시에는 월말까지 보류한다.
+- 한도는 이 프로젝트에서 시작한 요청의 추정액에 적용된다. 같은 키를 다른 곳에서 쓴 비용, 단가 변경과 세금 등에 따라 실제 청구액은 달라질 수 있다. 단가와 모델을 바꿀 때는 `src/lib/ai-ledger.ts`와 시험을 함께 확인한다.
+- 로컬 브라우저 시험은 `E2E_AI_SETTINGS=1 pnpm test:e2e`로 실행하면 임시 암호화 키로 등록·교체·삭제를 확인한다. 실제 키를 넣지 않는다. 아래에서 만든 이미지 ID를 `E2E_CODEX_IMAGE`에 함께 지정하면 Codex 토큰 등록 화면도 시험한다.
+
+### Codex 액세스 토큰 연결
+
+1. [OpenAI의 액세스 토큰 안내](https://learn.chatgpt.com/docs/enterprise/access-tokens)에 따라 ChatGPT Business 또는 Enterprise에서 Codex 로컬 실행과 토큰 발급 권한을 확인한다. 업무 전용 계정으로 Codex 권한만 있는 만료 기한이 짧은 토큰을 만든다. 브라우저 세션이나 개인 CLI 로그인 파일은 복사하지 않는다. 일반 API 요청에는 OpenAI API 키를 쓴다.
+2. 신뢰할 수 있는 전용 서버에서만 켠다. Docker를 실행할 수 없는 환경에서는 API 키 방식을 이용한다. 웹 서버가 공용 Docker 데몬을 제어하지 않도록 전용 호스트와 권한을 제한한 Docker 환경을 쓴다. 토큰은 프로젝트 설정에만 입력한다. 서버 환경 변수나 이미지에 넣지 않는다.
+3. 저장소 루트에서 `docker build -q scripts/codex-runner`를 실행한다. 결과의 `sha256:`으로 시작하는 전체 ID를 서버의 `MORAK_CODEX_IMAGE`에 설정하고 재시작한다. 이미지가 같은 서버에 있어야 한다. 발급 화면에서 요구하는 CLI 버전보다 낮으면 Dockerfile에서 버전을 올리고 다시 빌드한다.
+4. 소유자가 ‘AI 연결’에서 ‘Codex 액세스 토큰’을 골라 등록한다. 매월 0~100,000회 중 한도를 정한다. 0이면 요청을 보내지 않는다. 한국 시간 매월 1일에 새로 센다. 결과가 유실되거나 실행에 실패해도 시도한 횟수는 복구하지 않는다. 실제 크레딧과 요금은 ChatGPT에서 확인한다.
+5. [Codex 비대화형 실행](https://learn.chatgpt.com/docs/non-interactive-mode)을 사용한다. 요청마다 새 컨테이너에서 도구 사용을 제한하고 호스트 파일을 연결하지 않는다. 토큰은 표준 입력의 첫 줄로 받아 컨테이너 안에서만 `CODEX_ACCESS_TOKEN`으로 쓴다. 다음 줄부터 글 자료를 전달한다. 마지막 답변과 완료 시점의 사용량만 읽는다. 50초가 지나면 실행을 중단한다. 같은 DB의 모든 프로젝트에서 동시에 두 건까지 실행한다. 두 자리가 차면 월 실행 횟수를 차감하지 않는다. 수동 요청은 기존 시간당 생성 요청 제한에 포함한다. 서버가 갑자기 꺼져 응답을 기록하지 못한 자리도 2분 뒤 다시 쓴다.
+6. 여러 묶음 중 일부만 완성되면 성공한 글만 초안으로 남긴다. 자동 작업은 다음 실행 시 이미 채워진 시간을 건너뛴다. 중간에 멈춘 묶음의 글은 자동으로 예약하지 않는다.
 
 ## 예약 실행
 
@@ -59,8 +80,8 @@
 - 이미지 한 장으로 저장한 기존 글도 열린다. 편집창에서 JPG·PNG·WebP 파일을 올리면 JPEG로 바꾼다. 저장은 장당 4MB까지다. 최대 20장의 순서와 대체 텍스트를 정한다. 게시 규격은 [Meta 확인 기록](meta-api.md)을 본다(DECISIONS 8차 62번).
 - `pnpm db:start`는 Storage를 포함한다. 이미 Storage 없이 실행했다면 로컬 작업을 마친 뒤 `pnpm db:stop`과 `pnpm db:start`로 다시 켠다. 로컬 키는 `supabase status -o env`의 `SERVICE_ROLE_KEY`다. 마이그레이션이 만드는 [비공개 버킷](https://supabase.com/docs/guides/storage/buckets/creating-buckets) `morak-videos`는 50,000,000바이트, `video/mp4`만 허용한다. 기존 버킷은 설정을 직접 확인한다.
 - 동영상은 하나만 올린다. 앱 기준은 3~300초, H.264 또는 HEVC, 가로 1920px 이하, 23~60fps, 편집 목록 없이 웹 스트리밍용으로 내보낸 MP4다. 브라우저가 [업로드 전용 주소](https://supabase.com/docs/reference/javascript/storage-from-createsigneduploadurl)로 직접 올리면 서버가 파일을 확인한다. 미리보기는 서버에서 접근 권한을 확인한다. 게시용 다운로드 주소는 한 시간만 유효하다. 워커는 저장한 컨테이너를 1분 뒤부터 다시 조회한다. 실패하거나 중단한 업로드의 파일은 자동으로 정리하지 않는다.
-- 댓글·메시지에서 일반 답장은 사람이 전송을 누를 때만 시도한다. DM은 수신 후 24시간 안에 수신거부하지 않은 사람에게만 보낸다. 확인 불가는 원래 앱에서 확인한다. ‘AI 답글 초안’을 누르면 받은 메시지와 분류가 Claude로 전달된다. 스레드 게시 옵션에서 답글 승인을 켜면 댓글·메시지에서 모락으로 게시한 글을 골라 대기열을 확인하고 승인·거절할 수 있다(DECISIONS 8차 63번).
-- 인사이트의 전략은 채널별 72시간 성과가 있으면 그 수치를 근거로 표시한다. AI 설정이 없으면 기본 문구를 쓴다. ‘맞춤법·광고 표시 검수’는 AI 설정이 있으면 작성 중인 본문을 Claude로 보낸다. 광고 표시 제안은 [공정위 추천·보증 심사지침 Ⅴ.6](https://www.law.go.kr/LSW/admRulInfoP.do?admRulSeq=2100000280130)을 참고한 안내다. AI 의견은 게시를 막지 않는다(DECISIONS 8차 66번).
+- 댓글·메시지에서 일반 답장은 사람이 전송을 누를 때만 시도한다. DM은 수신 후 24시간 안에 수신거부하지 않은 사람에게만 보낸다. 확인 불가는 원래 앱에서 확인한다. ‘AI 답글 초안’을 누르면 받은 메시지와 분류가 연결한 AI로 전달된다. 스레드 게시 옵션에서 답글 승인을 켜면 댓글·메시지에서 모락으로 게시한 글을 골라 대기열을 확인하고 승인·거절할 수 있다(DECISIONS 8차 63번).
+- 인사이트의 전략은 채널별 72시간 성과가 있으면 그 수치를 근거로 표시한다. AI 설정이 없으면 기본 문구를 쓴다. ‘맞춤법·광고 표시 검수’는 AI 설정이 있으면 작성 중인 본문을 연결한 AI로 보낸다. 광고 표시 제안은 [공정위 추천·보증 심사지침 Ⅴ.6](https://www.law.go.kr/LSW/admRulInfoP.do?admRulSeq=2100000280130)을 참고한 안내다. AI 의견은 게시를 막지 않는다(DECISIONS 8차 66번).
 - 소재함의 ‘서비스 페이지 읽기’는 프로젝트 주소의 공개 HTTPS 페이지에서 문장을 추린다. `src/lib/feeds.ts`와 같은 방식으로 내부 주소와 리디렉션을 거부하고 요청을 7초, 본문을 100만 자로 제한한다. 페이지를 실행하거나 AI로 보내지 않는다. ‘이 문장 저장’을 누른 항목만 소재가 된다.
 
 ## 광고 계정

@@ -17,6 +17,8 @@ import {
   addDays,
 } from "./studio";
 import { promotionIssue } from "./promotion";
+import { aiRequest, type AiRequest } from "./quota";
+import { InputError } from "./input";
 import { generate, note, observation, report } from "./planner";
 import { WEEKDAYS } from "./cadence";
 import { syncAds } from "./ads-worker";
@@ -293,7 +295,7 @@ async function syncAccount(a: Connection, s: Studio, now: number, hourly: boolea
       ].slice(-90);
   }
 }
-async function plan(b: Brand, s: Studio, accounts: Connection[], now: number) {
+async function plan(b: Brand, s: Studio, accounts: Connection[], now: number, ai?: AiRequest) {
   const today = dateOf(now);
   const month = today.slice(0, 7);
   const dayIndex = weekday(today);
@@ -332,12 +334,21 @@ async function plan(b: Brand, s: Studio, accounts: Connection[], now: number) {
   const weekly = WEEKDAYS[dayIndex] === s.cadence.draftDay && s.lastWeek !== today;
   if (weekly || monthly) {
     const from = addDays(today, 32 - Number(today.slice(-2))).slice(0, 7) + "-01";
+    let partial = "";
     const made = await generate(
       b,
       s,
       "system",
-      monthly ? { from, days: new Date(Date.UTC(+from.slice(0, 4), +from.slice(5), 0)).getUTCDate() } : {},
+      {
+        ...(monthly ? { from, days: new Date(Date.UTC(+from.slice(0, 4), +from.slice(5), 0)).getUTCDate() } : {}),
+        onPartial: (reason) => { partial = reason; },
+      },
+      ai,
     );
+    if (partial) {
+      notify(s, "초안", made.length + "개를 초안으로 저장했습니다. " + partial, "drafts", "generation-" + today);
+      return;
+    }
     if (monthly) s.lastMonth = month;
     else {
       s.lastWeek = today;
@@ -356,7 +367,7 @@ async function refresh(id: string) {
   const data = await db().begin(async (sql) => {
     const [b] = await sql<Brand[]>`select id,name,features,mood,link_url,(created_at at time zone 'Asia/Seoul')::date::text as "createdDate" from public.brand where id=${id}`;
     const accounts = await sql<Connection[]>`select * from private.connection where brand=${id}`;
-    return { b, accounts, ...(await studio(sql, id)) };
+    return { b, accounts, ai: await aiRequest(sql, id, null, "자동 초안"), ...(await studio(sql, id)) };
   });
   const { b, s, accounts, version } = data;
   if (!b) return;
@@ -403,9 +414,9 @@ async function refresh(id: string) {
     notify(s, "계정", "하루 동안 불만이 3건 이상 들어왔습니다. 예약을 확인해 주세요.", "inbox", "complaints-" + dateOf(now));
   try {
     if (!s.setup && !s.notices.some((n) => n.id === "generation-" + dateOf(now) && Date.parse(n.at) > now - 3600000))
-      await plan(b, s, accounts, now);
-  } catch {
-    notify(s, "초안", "초안을 만들지 못했습니다. 생성 설정을 확인하세요.", "drafts", "generation-" + dateOf(now));
+      await plan(b, s, accounts, now, data.ai);
+  } catch (error) {
+    notify(s, "초안", error instanceof InputError ? error.message : "초안을 만들지 못했습니다. 생성 설정을 확인하세요.", "drafts", "generation-" + dateOf(now));
   }
   const changed = before !== JSON.stringify(s);
   if (!changed && !failures.length) return;

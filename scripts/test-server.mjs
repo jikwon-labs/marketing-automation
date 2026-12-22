@@ -1,5 +1,6 @@
 // 개인 .env.local에 있는 운영 주소와 키를 시험 서버가 읽지 않게 한다.
 import { execFileSync, spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 
 function localSettings() {
@@ -24,6 +25,8 @@ const server = spawn("pnpm", ["exec", "next", "start", "-H", "127.0.0.1", "-p", 
   env: {
     ...process.env,
     ...empty,
+    MORAK_CODEX_IMAGE: process.env.E2E_AI_SETTINGS === "1" ? process.env.E2E_CODEX_IMAGE ?? "" : "",
+    TOKEN_KEY: process.env.E2E_AI_SETTINGS === "1" ? randomBytes(32).toString("hex") : "",
     DEMO_PAGES: "1",
     GOOGLE_LOGIN: "0",
     APP_URL: "http://127.0.0.1:" + port,

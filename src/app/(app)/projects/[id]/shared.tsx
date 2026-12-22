@@ -6,7 +6,6 @@ import { primaryButton, quietButton } from "@/app/styles";
 export type Props = Space & {
   connectError: boolean;
   projects: { name: string; id: string; image?: string; failed: number; waiting: number }[];
-  ai: boolean;
   worker: boolean;
   mail: boolean;
   videoReady: boolean;

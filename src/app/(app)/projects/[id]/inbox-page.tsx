@@ -138,7 +138,7 @@ function ReplyEditor({ item }: { item: ReturnType<typeof useSpace>["inbox"][numb
         </div>
       )}
       <p className={muted}>
-        {ai ? "AI 답글 초안을 누르면 받은 메시지와 분류가 AI에 전달됩니다." : "AI 답글 초안은 AI 키와 모델을 설정해야 쓸 수 있습니다."}
+        {ai ? "AI 답글 초안을 누르면 받은 메시지와 분류가 AI에 전달됩니다." : "AI 답글 초안은 소유자가 프로젝트 설정에서 AI를 연결해야 쓸 수 있습니다."}
       </p>
       <div className={row}>
         <button type="button" className={quietButton} disabled={!ai || saving || busy}

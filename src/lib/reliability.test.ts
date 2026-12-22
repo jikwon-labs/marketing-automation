@@ -3,7 +3,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, test, vi } from "vit
 import { db, save, studio } from "./db";
 import { runGeneration } from "./generation";
 import { runProject } from "./worker";
-import { ApiError, metrics, publish, social, TemporaryTokenError, tokenFor } from "./providers";
+import { seal, ApiError, metrics, publish, social, TemporaryTokenError, tokenFor } from "./providers";
 import { dateOf, day, emptyContent, initial, type Post, type Studio } from "./studio";
 
 vi.mock("server-only", () => ({}));
@@ -167,16 +167,21 @@ describe.runIf(process.env.TEST_LOCAL_DB === "1")("예약과 생성 작업", () 
     expect(mail.map((m) => m.event.slice(-2)).sort()).toEqual([":1", ":3"]);
   });
 
+  async function enableAI() {
+    vi.stubEnv("TOKEN_KEY", "ab".repeat(32));
+    await db()`insert into private.ai_key(brand,secret,monthly_limit)
+      values (${id},${seal({ access: "test" }, "claude:" + id)},1000000)`;
+  }
+
   test("AI 응답 대기 중에 잠금을 풀고 동시 수정 내용을 보존한다", async () => {
     await write(id, state);
-    vi.stubEnv("ANTHROPIC_API_KEY", "test");
-    vi.stubEnv("CLAUDE_MODEL", "test");
+    await enableAI();
     const generate = vi.fn(async () => {
       await db().begin(async (sql) => {
         await sql`select id from public.brand where id=${id} for update nowait`;
         await save(sql, id, { ...state, banned: "다른 탭의 수정" });
       });
-      return Response.json({ content: [{ type: "text", text: "응답" }] });
+      return Response.json({ stop_reason: "end_turn", usage: { input_tokens: 100, output_tokens: 10 }, content: [{ type: "text", text: "응답" }] });
     });
     vi.stubGlobal("fetch", generate);
     const request = { id, user, op: "질문", text: "시간", channel: "스레드" as const, key: "", reason: "", version: 1 };
@@ -189,13 +194,12 @@ describe.runIf(process.env.TEST_LOCAL_DB === "1")("예약과 생성 작업", () 
 
   test("생성 중에 받은 통계는 새 초안과 함께 남는다", async () => {
     await write(id, state);
-    vi.stubEnv("ANTHROPIC_API_KEY", "test");
-    vi.stubEnv("CLAUDE_MODEL", "test");
+    await enableAI();
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => {
         await write(id, { ...state, dashboard: { threads: [{ label: "팔로워", value: 7 }] } });
-        return Response.json({ content: [{ type: "text", text: '["만든 초안"]' }] });
+        return Response.json({ stop_reason: "end_turn", usage: { input_tokens: 100, output_tokens: 10 }, content: [{ type: "text", text: '["만든 초안"]' }] });
       }),
     );
     await runGeneration({
@@ -234,14 +238,13 @@ describe.runIf(process.env.TEST_LOCAL_DB === "1")("예약과 생성 작업", () 
     const original = { ...post(), status: "게시됨" as const, published: new Date().toISOString() };
     state.posts = [original];
     await write(id, state);
-    vi.stubEnv("ANTHROPIC_API_KEY", "test");
-    vi.stubEnv("CLAUDE_MODEL", "test");
+    await enableAI();
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => {
         const latest = { views: 53, replies: 1, at: new Date().toISOString() };
         await write(id, { ...state, posts: [{ ...original, latest, checked: 1 }] });
-        return Response.json({ content: [{ type: "text", text: '["새로운 관점"]' }] });
+        return Response.json({ stop_reason: "end_turn", usage: { input_tokens: 100, output_tokens: 10 }, content: [{ type: "text", text: '["새로운 관점"]' }] });
       }),
     );
     await runGeneration({
