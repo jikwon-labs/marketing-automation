@@ -7,7 +7,7 @@ import { quietButton } from "../styles";
 import { dayLabel, LIBRARY, SEARCHES, timeLabel, TODAY, visitsAround } from "./data";
 import { useDemo } from "./store";
 
-type Notice = { id: string; icon: LucideIcon; title: string; body: string; when: string; href: string };
+type Notice = { id: string; icon: LucideIcon; title: string; body: string; when: string; href: string; pending?: boolean };
 
 const firstLine = (id: string) => LIBRARY.find((post) => post.id === id)?.text.split("\n")[0] ?? "";
 
@@ -108,14 +108,15 @@ export function NotificationBell({ defaultOpen, id }: { defaultOpen?: boolean; i
         },
       ]
     : [];
-  const answered: Notice[] = question?.answered
+  const answered: Notice[] = question
     ? [
         {
           id: `answer-${question.id}`,
           icon: Sparkles,
-          title: "질문하신 내용의 답변이 준비됐어요",
-          body: question.text,
-          when: question.id === 0 ? "오늘 오후 1:20" : "방금 전",
+          title: question.answered ? "질문하신 내용의 답변이 준비됐어요" : "AI가 답변을 준비하고 있어요",
+          body: question.answered ? question.text : "완료되면 알려 드릴게요.",
+          when: question.answered ? (question.id === 0 ? "오늘 오후 1:20" : "방금 전") : "",
+          pending: !question.answered,
           href: "/demo/ask",
         },
         ...NOTICES,
@@ -124,7 +125,7 @@ export function NotificationBell({ defaultOpen, id }: { defaultOpen?: boolean; i
   // 연결을 끊은 데이터의 소식은 보여 주지 않는다.
   const hidden = [!demo.google.ga4 && "visits", !demo.google.gsc && "search"];
   const notices = [...clashNotice, ...answered].filter((notice) => !hidden.includes(notice.id));
-  const unread = notices.filter((notice) => !readIds.includes(notice.id)).length;
+  const unread = notices.filter((notice) => !notice.pending && !readIds.includes(notice.id)).length;
   const read = (ids: string[]) => set({ readIds: [...new Set([...readIds, ...ids])] });
 
   // PC 와 휴대폰 자리에 하나씩 있으므로 지금 보이는 쪽만 연다.
@@ -160,39 +161,45 @@ export function NotificationBell({ defaultOpen, id }: { defaultOpen?: boolean; i
         <div className="flex min-h-13 items-center gap-3 border-b border-line pr-2 pl-4">
           <h2 className="mr-auto font-semibold">알림</h2>
           {unread > 0 && (
-            <button type="button" onClick={() => read(notices.map((notice) => notice.id))} className={`${quietButton} border-transparent text-muted`}>
+            <button type="button" onClick={() => read(notices.filter((notice) => !notice.pending).map((notice) => notice.id))} className={`${quietButton} border-transparent text-muted`}>
               모두 읽음
             </button>
           )}
         </div>
-        {question && !question.answered && (
-          <p className="border-b border-line px-4 py-3 text-muted">AI가 답변을 준비하고 있어요. 완료되면 여기에 알려 드릴게요.</p>
-        )}
         <ul className="divide-y divide-line">
-          {notices.map(({ id: noticeId, icon: Icon, title, body, when, href }) => {
+          {notices.map(({ id: noticeId, icon: Icon, title, body, when, href, pending }) => {
             const isRead = readIds.includes(noticeId);
+            const answer = noticeId.startsWith("answer-");
+            const row = "flex gap-3 px-4 py-3";
+            const content = (
+              <>
+                <Icon aria-hidden className={`mt-0.5 size-4 shrink-0 ${isRead || pending ? "text-muted" : "text-focus"}`} />
+                <span className="min-w-0 flex-1">
+                  <span className={`block ${answer ? "min-h-[2lh]" : ""} ${isRead || pending ? "" : "font-medium text-ink"}`}>{title}</span>
+                  <span className={`mt-0.5 line-clamp-2 text-muted ${answer ? "min-h-[2lh]" : ""}`}>{body}</span>
+                  <span className="mt-1 block min-h-[1lh] text-xs text-muted">{when}</span>
+                </span>
+                <span aria-hidden={isRead || Boolean(pending)} className={`mt-1.5 size-2 shrink-0 rounded-full bg-focus ${isRead || pending ? "invisible" : ""}`}>
+                  <span className="sr-only">읽지 않음</span>
+                </span>
+              </>
+            );
             return (
               <li key={noticeId}>
-                <Link
-                  href={href}
-                  onClick={() => {
-                    read([noticeId]);
-                    popoverRef.current?.hidePopover();
-                  }}
-                  className="flex gap-3 px-4 py-3 transition-colors hover:bg-hover"
-                >
-                  <Icon aria-hidden className={`mt-0.5 size-4 shrink-0 ${isRead ? "text-muted" : "text-focus"}`} />
-                  <span className="min-w-0 flex-1">
-                    <span className={`block ${isRead ? "" : "font-medium text-ink"}`}>{title}</span>
-                    <span className="mt-0.5 line-clamp-2 text-muted">{body}</span>
-                    <span className="mt-1 block text-xs text-muted">{when}</span>
-                  </span>
-                  {!isRead && (
-                    <span className="mt-1.5 size-2 shrink-0 rounded-full bg-focus">
-                      <span className="sr-only">읽지 않음</span>
-                    </span>
-                  )}
-                </Link>
+                {pending ? (
+                  <div role="status" className={row}>{content}</div>
+                ) : (
+                  <Link
+                    href={href}
+                    onClick={() => {
+                      read([noticeId]);
+                      popoverRef.current?.hidePopover();
+                    }}
+                    className={`${row} transition-colors hover:bg-hover`}
+                  >
+                    {content}
+                  </Link>
+                )}
               </li>
             );
           })}

@@ -27,7 +27,7 @@ function compare(a: Post, b: Post, key: SortKey, ascending: boolean) {
   return (x < y ? -1 : x > y ? 1 : 0) * (ascending ? 1 : -1);
 }
 
-const number = "w-20 py-3 text-right align-top tabular-nums max-md:hidden";
+const number = "w-20 py-3 text-right align-top tabular-nums max-lg:hidden";
 
 export function PastPosts() {
   const { nameOf, posts: all } = useDemo();
@@ -42,17 +42,17 @@ export function PastPosts() {
       <PostsHeader title={`게시한 콘텐츠 ${posts.length}개`} />
       <table className="mt-5 w-full border-y border-line">
         {/* 휴대폰에서는 열이 없으므로 제목 줄만 한 줄로 펼쳐 정렬 버튼으로 쓴다. */}
-        <thead className="text-muted max-md:block">
-          <tr className="max-md:flex max-md:justify-between">
-            <th scope="col" className="px-1 text-left font-normal max-md:hidden">게시물</th>
+        <thead className="text-muted max-lg:block">
+          <tr className="max-lg:flex max-lg:justify-between">
+            <th scope="col" className="px-1 text-left font-normal max-lg:hidden">게시물</th>
             {COLUMNS.map(([key, name]) => {
               const active = key === sort.key;
               return (
-                <th key={key} scope="col" aria-sort={active ? (sort.ascending ? "ascending" : "descending") : undefined} className={`font-normal md:last:pr-1 ${key === "by" ? "pl-4 text-left max-md:hidden" : "text-right"}`}>
+                <th key={key} scope="col" aria-sort={active ? (sort.ascending ? "ascending" : "descending") : undefined} className={`font-normal lg:last:pr-1 ${key === "by" ? "pl-4 text-left max-md:hidden" : "text-right"}`}>
                   <button
                     type="button"
                     onClick={() => setSort({ key, ascending: active && !sort.ascending })}
-                    className={`group inline-flex min-h-11 items-center gap-0.5 whitespace-nowrap hover:text-ink md:min-h-10 ${active ? "font-medium text-ink" : ""}`}
+                    className={`group inline-flex min-h-11 items-center gap-0.5 whitespace-nowrap hover:text-ink lg:min-h-10 ${active ? "font-medium text-ink" : ""}`}
                   >
                     {key === "by" && name}
                     {active ? <Arrow aria-hidden className="size-3.5" /> : <ArrowDown aria-hidden className="size-3.5 opacity-0 group-hover:opacity-60" />}
@@ -73,17 +73,17 @@ export function PastPosts() {
                 <p className="mt-1 flex flex-wrap items-center gap-x-2 text-muted">
                   <ChannelName channel={channel} />
                   <span>{approach}</span>
-                  <span className="md:hidden">{dayLabel(date)}</span>
-                  <span className="md:hidden">올린 사람 {nameOf(by)}</span>
+                  <span className="lg:hidden">{dayLabel(date)}</span>
+                  <span className="lg:hidden">올린 사람 {nameOf(by)}</span>
                 </p>
-                <p className="mt-0.5 text-muted md:hidden">
+                <p className="mt-0.5 text-muted lg:hidden">
                   {metrics
                     ? `조회수 ${metrics.views}, ${channel === "인스타그램" ? "댓글" : "답글"} ${metrics.replies}${metrics.clicks === undefined ? "" : `, 클릭 ${metrics.clicks}, 가입 ${metrics.signups}`}`
                     : "집계 중"}
                 </p>
               </td>
-              <td className="w-32 max-w-32 truncate py-3 pl-4 align-top max-md:hidden">{nameOf(by)}</td>
-              <td className="w-36 py-3 text-right align-top whitespace-nowrap text-muted max-md:hidden">{dayLabel(date)}</td>
+              <td className="w-32 max-w-32 truncate py-3 pl-4 align-top max-lg:hidden">{nameOf(by)}</td>
+              <td className="w-36 py-3 text-right align-top whitespace-nowrap text-muted max-lg:hidden">{dayLabel(date)}</td>
               {metrics ? (
                 <>
                   <td className={number}>{metrics.views}</td>
@@ -92,7 +92,7 @@ export function PastPosts() {
                   <td className={`${number} pr-1`}>{metrics.signups ?? "-"}</td>
                 </>
               ) : (
-                <td colSpan={4} className="py-3 pr-1 text-right align-top text-muted max-md:hidden">집계 중</td>
+                <td colSpan={4} className="py-3 pr-1 text-right align-top text-muted max-lg:hidden">집계 중</td>
               )}
             </tr>
           ))}

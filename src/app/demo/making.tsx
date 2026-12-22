@@ -21,7 +21,10 @@ export function Making() {
   return (
     <>
       <div role="status">
-        <h1 className="px-1 text-xl font-semibold">{finished ? `콘텐츠 초안 ${posts.length}개가 준비되었습니다` : `${posts.length}가지 유형의 콘텐츠를 준비하고 있습니다`}</h1>
+        <h1 className="grid px-1 text-xl font-semibold">
+          <span aria-hidden={finished} className={`col-start-1 row-start-1 ${finished ? "invisible" : ""}`}>{posts.length}가지 유형의 콘텐츠를 준비하고 있습니다</span>
+          <span aria-hidden={!finished} className={`col-start-1 row-start-1 ${finished ? "" : "invisible"}`}>콘텐츠 초안 {posts.length}개가 준비되었습니다</span>
+        </h1>
       </div>
       <ul className="mt-5 divide-y divide-line border-y border-line">
         {posts.map((post, index) => (

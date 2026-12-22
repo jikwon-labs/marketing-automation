@@ -1,11 +1,11 @@
 "use client";
 
-import { Check, ImagePlus, LoaderCircle, Sparkles, X } from "lucide-react";
+import { ImagePlus, Sparkles, X } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
 import { useState } from "react";
 import { primaryButton, quietButton } from "../styles";
 import { MATERIAL_KINDS, type MaterialKind } from "./data";
+import { DraftProgress } from "./draft-progress";
 import { Segment } from "./segment";
 import { useDemo } from "./store";
 
@@ -94,27 +94,16 @@ export function Materials() {
             </div>
             <p className="mt-1 text-base leading-relaxed whitespace-pre-line text-ink">{material.text}</p>
             {material.image && <Image unoptimized src={material.image} alt="소재 스크린샷" width={240} height={150} className="mt-3 h-32 w-auto rounded-lg object-cover" />}
-            <div role="status" className="mt-3 flex min-h-9 items-center gap-2">
-              {material.state === "making" ? (
-                <>
-                  <LoaderCircle aria-hidden className="size-4 text-muted motion-safe:animate-spin" />
-                  초안을 만들고 있어요
-                </>
-              ) : material.state === "done" ? (
-                <>
-                  <Check aria-hidden className="size-4 text-ok" />
-                  초안이 준비됐어요
-                  <Link href="/demo/drafts" className={`${quietButton} ml-auto`}>
-                    초안 보기
-                  </Link>
-                </>
-              ) : (
+            {material.state ? (
+              <DraftProgress done={material.state === "done"} className="mt-3 min-h-11 sm:min-h-8" />
+            ) : (
+              <div className="mt-3">
                 <button type="button" onClick={() => makeDraft(material.id)} className={`${quietButton} gap-1.5`}>
                   <Sparkles aria-hidden className="size-4" />
                   초안 만들기
                 </button>
-              )}
-            </div>
+              </div>
+            )}
           </li>
         ))}
         {shown.length === 0 && <li className="px-1 py-4 text-muted">저장한 소재가 없습니다.</li>}

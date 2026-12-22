@@ -49,7 +49,6 @@ export function WritePost({ example, booking }: { example?: Draft; booking?: Wri
         <div className="mt-3">
           <PostEditor draft={draft} onChange={change} />
         </div>
-        {clash && <ClashNotice clash={clash} freeTime={freeTime} saved={!example && Boolean(text.trim())} onOpen={() => setViewingId(clash.id)} onMove={(time) => change({ time })} />}
         <div className="mt-5 flex flex-wrap items-center justify-end gap-2 border-t border-line pt-4">
           <div className="mr-auto">
             <WhenFields date={date} time={time} min={TODAY} onChange={change} />
@@ -57,10 +56,11 @@ export function WritePost({ example, booking }: { example?: Draft; booking?: Wri
           <button type="button" disabled={!ready} onClick={() => save({ date: TODAY, time: "18:00" })} className={`${quietButton} disabled:opacity-60`}>
             지금 게시
           </button>
-          <button type="button" disabled={!ready || date <= TODAY || !time} onClick={() => save({ date, time })} className={primaryButton}>
+          <button type="button" disabled={!ready || date <= TODAY || !time} onClick={() => save({ date, time })} className={`${primaryButton} min-w-36`}>
             {clash ? "그대로 예약하기" : "예약하기"}
           </button>
         </div>
+        {clash && <ClashNotice clash={clash} freeTime={freeTime} saved={!example && Boolean(text.trim())} onOpen={() => setViewingId(clash.id)} onMove={(time) => change({ time })} />}
       </div>
       {viewingId && <ScheduleDialog focusId={viewingId} onClose={() => setViewingId(undefined)} />}
     </>

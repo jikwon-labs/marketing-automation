@@ -14,7 +14,7 @@ export type PostChange = {
   reason?: string;
   text?: string;
   /** 다시 만드는 중. */
-  remaking?: boolean;
+  remaking?: { text: string; tone?: string };
   /** 다시 만들기 전의 글. 있으면 되돌릴 수 있다. */
   previous?: string;
   /** 다시 만들 때 적은 느낌. */
@@ -24,6 +24,11 @@ export type PostChange = {
   time?: string;
 };
 export type DemoPost = Post;
+
+/** 다시 만든 글은 그에 맞게 만든 이유와 수정 예시도 바꾼다. */
+export function remadePost(post: DemoPost, text: string): DemoPost {
+  return { ...post, text, basis: "이전 초안과 다른 이야기로 다시 만들었어요.", revised: text.split("\n")[0] };
+}
 /** 직접 작성하다가 아직 예약하지 않은 글. */
 export type Writing = Slot & { text: string; image?: PostImage };
 type Demo = {
@@ -118,8 +123,8 @@ export function useDemo() {
     const change = demo.changes[post.id] ?? {};
     const { text, date, time } = change;
     // 이야기가 바뀌었으니 만든 이유와 AI 수정 예시도 바꾼다.
-    const remade = change.previous !== undefined && text ? { basis: "이전 초안과 다른 이야기로 다시 만들었어요.", revised: text.split("\n")[0] } : {};
-    return { ...post, ...remade, text: text ?? post.text, image: "image" in change ? change.image : post.image, date: date ?? post.date, time: time ?? post.time };
+    const remade = change.previous !== undefined && text ? remadePost(post, text) : post;
+    return { ...remade, text: text ?? post.text, image: "image" in change ? change.image : post.image, date: date ?? post.date, time: time ?? post.time };
   };
   const statusOf = (post: DemoPost) => demo.changes[post.id]?.status;
   const first = firstPosts(demo.notes, findLink(demo.project.features) !== null);
@@ -179,16 +184,17 @@ export function useDemo() {
     /** 마음에 들지 않는 초안을 같은 유형의 다른 이야기로 바꾼다. 다른 초안과 겹치지 않게 고른다. */
     remake: (posts: DemoPost[], tone?: string) => {
       const change = (id: string, next: PostChange) => (old: Demo) => ({ ...old, changes: { ...old.changes, [id]: { ...old.changes[id], ...next } } });
-      const used = new Set([...posts.map((post) => post.text), ...Object.values(demo.changes).map((other) => other.text)]);
+      const used = new Set([...posts.map((post) => post.text), ...Object.values(demo.changes).flatMap((other) => [other.text, other.remaking?.text])]);
       for (const post of posts) {
+        if (demo.changes[post.id]?.remaking) continue;
         const plain = demo.notes?.built.trim() === "" && first.some(({ id }) => id === post.id) ? PLAIN_DRAFTS[post.approach] : undefined;
         const texts = plain ?? OTHER_DRAFTS[post.approach] ?? [];
         const from = texts.indexOf(post.text) + 1;
         const text = [...texts.slice(from), ...texts.slice(0, from)].find((other) => !used.has(other));
         if (!text) continue;
         used.add(text);
-        update(change(post.id, { remaking: true }));
-        setTimeout(() => update(change(post.id, { remaking: false, previous: post.text, text, tone })), DRAFT_MS);
+        update(change(post.id, { remaking: { text, tone } }));
+        setTimeout(() => update(change(post.id, { remaking: undefined, previous: post.text, text, tone })), DRAFT_MS);
       }
     },
     /** 검색어 추천으로 초안을 하나 만들어 초안 검토에 넣는다. */

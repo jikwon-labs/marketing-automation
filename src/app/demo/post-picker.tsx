@@ -7,7 +7,7 @@ import { primaryButton, quietButton } from "../styles";
 import { ChannelName } from "./channel";
 import { dayLabel, timeLabel, type Batch } from "./data";
 import { issuesOf, PostEditor, PostPicture, type Draft } from "./post-editor";
-import { useDemo, type DemoPost, type PostChange } from "./store";
+import { remadePost, useDemo, type DemoPost, type PostChange } from "./store";
 
 /** 글을 하나씩 펼쳐 승인하거나 버린다. 하나를 정하면 다음 글이 펼쳐진다. cards 는 모두 펼쳐 카드로 늘어놓는다. */
 export function PostPicker({ batch, editing = false, cards = false }: { batch: Batch; editing?: boolean; cards?: boolean }) {
@@ -232,123 +232,128 @@ function NoteForm({ label, placeholder, choices, initial = "", submit, required 
 
 type ReadProps = { post: DemoPost; status?: PostChange["status"]; onEdit: () => void; onApprove: () => void; onDrop: (reason: string) => void; reason?: string; onUndo: () => void };
 
-function ReadPost({ post, status, onEdit, onApprove, onDrop, reason, onUndo }: ReadProps) {
+function ReadPost({ post: current, status, onEdit, onApprove, onDrop, reason, onUndo }: ReadProps) {
   const { demo, changePost, remake } = useDemo();
-  const { remaking, previous, tone } = demo.changes[post.id] ?? {};
+  const change = demo.changes[current.id] ?? {};
+  const { remaking } = change;
+  const post = remaking ? remadePost(current, remaking.text) : current;
+  const previous = remaking ? current.text : change.previous;
+  const tone = remaking ? remaking.tone : change.tone;
   const avoided = post.avoids && demo.changes[post.avoids]?.reason;
   const needsPhoto = post.channel === "인스타그램" && !post.image;
   const [form, setForm] = useState<"drop" | "remake">();
   const [issue] = needsPhoto ? [] : issuesOf(post);
-  if (remaking) {
-    return (
-      <p role="status" className="flex min-h-32 items-center justify-center gap-2">
-        <LoaderCircle aria-hidden className="size-4 text-muted motion-safe:animate-spin" />
-        초안을 다시 만들고 있어요
-      </p>
-    );
-  }
   return (
-    <>
-      <p className="text-base leading-relaxed whitespace-pre-line text-ink">{post.text}</p>
-      {post.image && (
-        <div className="mt-3">
-          <PostPicture image={post.image} text={post.text} />
-        </div>
+    <div className="relative flex flex-1 flex-col">
+      {remaking && (
+        <p role="status" className="absolute inset-0 flex items-center justify-center gap-2">
+          <LoaderCircle aria-hidden className="size-4 text-muted motion-safe:animate-spin" />
+          초안을 다시 만들고 있어요
+        </p>
       )}
-      <div className="mt-3 flex flex-wrap items-center gap-x-2 text-muted">
-        <ChannelName channel={post.channel} />
-        {dayLabel(post.date)} {timeLabel(post.time)}
-        {!status && !form && (
-          <span className="ml-auto flex">
-            {previous !== undefined && (
-              <button type="button" onClick={() => changePost(post.id, { text: previous, previous: undefined, tone: undefined })} className={`${quietButton} gap-1.5 border-transparent px-2 text-muted`}>
-                <Undo2 aria-hidden className="size-4" />
-                이전 초안
+      {/* 결과가 표시될 자리의 크기를 먼저 잡아 완료 순간에 다음 초안이 밀리지 않게 한다. */}
+      <div inert={Boolean(remaking)} aria-hidden={remaking ? true : undefined} className={`flex flex-1 flex-col ${remaking ? "invisible" : ""}`}>
+        <p className="text-base leading-relaxed whitespace-pre-line text-ink">{post.text}</p>
+        {post.image && (
+          <div className="mt-3">
+            <PostPicture image={post.image} text={post.text} />
+          </div>
+        )}
+        <div className="mt-3 flex flex-wrap items-center gap-x-2 text-muted">
+          <ChannelName channel={post.channel} />
+          {dayLabel(post.date)} {timeLabel(post.time)}
+          {!status && !form && (
+            <span className="ml-auto flex">
+              {previous !== undefined && (
+                <button type="button" onClick={() => changePost(post.id, { text: previous, previous: undefined, tone: undefined })} className={`${quietButton} gap-1.5 border-transparent px-2 text-muted`}>
+                  <Undo2 aria-hidden className="size-4" />
+                  이전 초안
+                </button>
+              )}
+              <button type="button" onClick={() => setForm("remake")} className={`${quietButton} gap-1.5 border-transparent px-2`}>
+                <RefreshCw aria-hidden className="size-4" />
+                다시 만들기
               </button>
-            )}
-            <button type="button" onClick={() => setForm("remake")} className={`${quietButton} gap-1.5 border-transparent px-2`}>
-              <RefreshCw aria-hidden className="size-4" />
-              다시 만들기
-            </button>
-          </span>
-        )}
-      </div>
-      {(post.source || post.basis || tone || avoided) && (
-        <dl className="mt-3 space-y-1 border-t border-line pt-3">
-          {post.source && (
-            <div className="flex gap-2">
-              <dt className="shrink-0 text-muted">사용한 재료</dt>
-              <dd>{post.source}</dd>
-            </div>
+            </span>
           )}
-          {post.basis && (
-            <div className="flex gap-2">
-              <dt className="shrink-0 text-muted">만든 이유</dt>
-              <dd>{post.basis}</dd>
-            </div>
-          )}
-          {tone && (
-            <div className="flex gap-2">
-              <dt className="shrink-0 text-muted">요청한 느낌</dt>
-              <dd>{tone}</dd>
-            </div>
-          )}
-          {avoided && (
-            <div className="flex gap-2">
-              <dt className="shrink-0 text-muted">반영한 제외 사유</dt>
-              <dd>{avoided}</dd>
-            </div>
-          )}
-        </dl>
-      )}
-      {issue && <p className="mt-2 text-warn">{issue.message}</p>}
-      {reason && <p className="mt-2"><span className="text-muted">제외 사유</span> {reason}</p>}
-      {form === "drop" && !status && <DropForm onCancel={() => setForm(undefined)} onDrop={onDrop} />}
-      {form === "remake" && !status && (
-        <RemakeForm
-          tone={tone}
-          onCancel={() => setForm(undefined)}
-          onRemake={(next) => {
-            setForm(undefined);
-            remake([post], next);
-          }}
-        />
-      )}
-      {status && (
-        <div className="mt-auto flex min-h-9 items-center gap-1.5 pt-4 text-ink">
-          {status === "approved" ? <Check aria-hidden className="size-4 text-ok" /> : <X aria-hidden className="size-4" />}
-          {status === "approved" ? "승인" : "제외됨"}
-          <button
-            type="button"
-            onClick={() => {
-              setForm(undefined);
-              onUndo();
-            }}
-            className={`${quietButton} ml-auto`}>
-            {status === "approved" ? "승인 취소" : "다시 포함하기"}
-          </button>
         </div>
-      )}
-      <div className={`mt-auto flex gap-2 pt-4 ${status || form ? "hidden" : ""}`}>
-        <button type="button" onClick={() => setForm("drop")} className={`${quietButton} mr-auto`}>
-          제외하기
-        </button>
-        {needsPhoto ? (
-          <button type="button" onClick={onEdit} className={`${primaryButton} gap-1.5`}>
-            <ImagePlus aria-hidden className="size-4" />
-            이미지 추가
-          </button>
-        ) : (
-          <>
-            <button type="button" onClick={onEdit} className={quietButton}>
-              수정하기
-            </button>
-            <button type="button" disabled={Boolean(issue)} onClick={onApprove} className={primaryButton}>
-              승인
-            </button>
-          </>
+        {(post.source || post.basis || tone || avoided) && (
+          <dl className="mt-3 space-y-1 border-t border-line pt-3">
+            {post.source && (
+              <div className="flex gap-2">
+                <dt className="shrink-0 text-muted">사용한 재료</dt>
+                <dd>{post.source}</dd>
+              </div>
+            )}
+            {post.basis && (
+              <div className="flex gap-2">
+                <dt className="shrink-0 text-muted">만든 이유</dt>
+                <dd>{post.basis}</dd>
+              </div>
+            )}
+            {tone && (
+              <div className="flex gap-2">
+                <dt className="shrink-0 text-muted">요청한 느낌</dt>
+                <dd>{tone}</dd>
+              </div>
+            )}
+            {avoided && (
+              <div className="flex gap-2">
+                <dt className="shrink-0 text-muted">반영한 제외 사유</dt>
+                <dd>{avoided}</dd>
+              </div>
+            )}
+          </dl>
         )}
+        {issue && <p className="mt-2 text-warn">{issue.message}</p>}
+        {reason && <p className="mt-2"><span className="text-muted">제외 사유</span> {reason}</p>}
+        {form === "drop" && !status && <DropForm onCancel={() => setForm(undefined)} onDrop={onDrop} />}
+        {form === "remake" && !status && (
+          <RemakeForm
+            tone={tone}
+            onCancel={() => setForm(undefined)}
+            onRemake={(next) => {
+              setForm(undefined);
+              remake([post], next);
+            }}
+          />
+        )}
+        {status && (
+          <div className="mt-auto flex min-h-9 items-center gap-1.5 pt-4 text-ink">
+            {status === "approved" ? <Check aria-hidden className="size-4 text-ok" /> : <X aria-hidden className="size-4" />}
+            {status === "approved" ? "승인" : "제외됨"}
+            <button
+              type="button"
+              onClick={() => {
+                setForm(undefined);
+                onUndo();
+              }}
+              className={`${quietButton} ml-auto`}>
+              {status === "approved" ? "승인 취소" : "다시 포함하기"}
+            </button>
+          </div>
+        )}
+        <div className={`mt-auto flex gap-2 pt-4 ${status || form ? "hidden" : ""}`}>
+          <button type="button" onClick={() => setForm("drop")} className={`${quietButton} mr-auto`}>
+            제외하기
+          </button>
+          {needsPhoto ? (
+            <button type="button" onClick={onEdit} className={`${primaryButton} gap-1.5`}>
+              <ImagePlus aria-hidden className="size-4" />
+              이미지 추가
+            </button>
+          ) : (
+            <>
+              <button type="button" onClick={onEdit} className={quietButton}>
+                수정하기
+              </button>
+              <button type="button" disabled={Boolean(issue)} onClick={onApprove} className={primaryButton}>
+                승인
+              </button>
+            </>
+          )}
+        </div>
       </div>
-    </>
+    </div>
   );
 }

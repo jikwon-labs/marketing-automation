@@ -1,10 +1,11 @@
 "use client";
 
-import { Check, LoaderCircle, Sparkles, Undo2 } from "lucide-react";
+import { Sparkles, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { quietButton } from "../styles";
 import { ChannelName } from "./channel";
+import { DraftProgress } from "./draft-progress";
 import { useDemo } from "./store";
 
 /** 제외한 초안을 사유와 함께 모아 본다. 되살리면 초안 검토로 돌아간다. */
@@ -28,23 +29,9 @@ export function ExcludedPosts() {
                 <span className="text-muted">제외 사유</span> {demo.changes[post.id]?.reason}
               </p>
               <div className="mt-3 flex flex-wrap items-center gap-2">
-                <div role="status" className="flex min-h-9 items-center gap-2 empty:hidden">
-                  {demo.rewrites[post.id] === "making" && (
-                    <>
-                      <LoaderCircle aria-hidden className="size-4 text-muted motion-safe:animate-spin" />
-                      다시 쓰고 있어요
-                    </>
-                  )}
-                  {demo.rewrites[post.id] === "done" && (
-                    <>
-                      <Check aria-hidden className="size-4 text-ok" />
-                      초안이 준비됐어요
-                      <Link href="/demo/drafts" className={quietButton}>
-                        초안 보기
-                      </Link>
-                    </>
-                  )}
-                </div>
+                {demo.rewrites[post.id] && (
+                  <DraftProgress done={demo.rewrites[post.id] === "done"} makingLabel="다시 쓰고 있어요" className="min-h-11 sm:min-h-8" />
+                )}
                 {post.revised && !demo.rewrites[post.id] && (
                   <button type="button" aria-label={`${post.approach} 사유 반영해 다시 쓰기`} onClick={() => rewrite(post)} className={`${quietButton} gap-1.5`}>
                     <Sparkles aria-hidden className="size-4" />

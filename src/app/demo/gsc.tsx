@@ -1,10 +1,10 @@
 "use client";
 
-import { Check, LoaderCircle, Sparkles } from "lucide-react";
-import Link from "next/link";
+import { Sparkles } from "lucide-react";
 import { useState } from "react";
 import { quietButton } from "../styles";
 import { addDays, SEARCH_CLICKS, SEARCH_PAGES, SEARCH_SHOWN, SEARCH_WORDS, SEARCHES, TODAY } from "./data";
+import { DraftProgress } from "./draft-progress";
 import { GooglePage, Numbers, NumberTable } from "./google-page";
 import { LineChart } from "./line-chart";
 import { Segment } from "./segment";
@@ -68,27 +68,14 @@ function Searches() {
                   검색 노출 {search.before} → {search.shown}회 · 클릭 {search.clicks}회
                 </p>
               </div>
-              <div role="status" className="flex min-h-9 items-center gap-2">
-                {state === "making" ? (
-                  <>
-                    <LoaderCircle aria-hidden className="size-4 text-muted motion-safe:animate-spin" />
-                    초안을 만들고 있어요
-                  </>
-                ) : state === "done" ? (
-                  <>
-                    <Check aria-hidden className="size-4 text-ok" />
-                    초안이 준비됐어요
-                    <Link href="/demo/drafts" className={quietButton}>
-                      초안 보기
-                    </Link>
-                  </>
-                ) : (
-                  <button type="button" aria-label={`${search.query} 초안 만들기`} onClick={() => makeSearchDraft(search.id)} className={`${quietButton} gap-1.5`}>
-                    <Sparkles aria-hidden className="size-4" />
-                    초안 만들기
-                  </button>
-                )}
-              </div>
+              {state ? (
+                <DraftProgress done={state === "done"} className="min-h-11 sm:min-h-8" />
+              ) : (
+                <button type="button" aria-label={`${search.query} 초안 만들기`} onClick={() => makeSearchDraft(search.id)} className={`${quietButton} gap-1.5`}>
+                  <Sparkles aria-hidden className="size-4" />
+                  초안 만들기
+                </button>
+              )}
             </li>
           );
         })}
