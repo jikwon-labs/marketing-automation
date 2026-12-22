@@ -8,6 +8,7 @@ import { cadenceSource, projectSource, channels, stamp, topics, kindLabel, postS
 import { RevenuePanel, LinkRevenue } from "./revenue-panel";
 import { Picture, Media } from "./media";
 import { useSpace, Action, Copy, Form, panel, title, row, field, muted, sub } from "./shared";
+import { PageMaterials } from "./page-materials";
 
 function NoteEditor({ memory, item, done }: { memory: boolean; item?: Note; done?: () => void }) {
   const [image, set] = useState(item?.image ?? "");
@@ -68,6 +69,7 @@ export function Notes({ memory = false }: { memory?: boolean }) {
       <section className={panel}>
         <NoteEditor memory={memory} />
       </section>
+      {!memory && <PageMaterials key={brand.link_url} />}
       {memory &&
         s.suggestions?.map((n) => (
           <section className={panel} key={n.id}>
