@@ -1,0 +1,97 @@
+@import "tailwindcss";
+@import "@fontsource/ibm-plex-sans-kr/400.css";
+@import "@fontsource/ibm-plex-sans-kr/500.css";
+@import "@fontsource/ibm-plex-sans-kr/600.css";
+@import "./font-fallback.css";
+
+/* 색은 Linear, 배치는 Attio 를 기준으로 삼았다(DECISIONS 5차 26번). */
+@theme {
+  --font-sans: "IBM Plex Sans KR", "Plex Fallback", system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+
+  --color-rail: #050607;
+  --color-side: #0a0b0c;
+  --color-page: #0f1011;
+  --color-raised: #17181a;
+  --color-hover: #202124;
+  --color-line: rgb(255 255 255 / 0.08);
+  --color-line-strong: rgb(255 255 255 / 0.16);
+  --color-ink: #f7f8f8;
+  --color-body: #d0d6e0;
+  --color-muted: #8a8f98;
+  --color-accent: #5e6ad2;
+  --color-accent-hover: #6b77dc;
+  --color-focus: #8b95ec;
+  --color-danger: #ff8080;
+  --color-ok: #6fcf9c;
+  --color-chart: #7c87e8;
+  --color-chart-active: #a5aef5;
+  --color-chart-instagram: #d9568f;
+  --color-chart-instagram-active: #f08db5;
+  --color-warn: #f0c26b;
+  --color-instagram: #d62976;
+
+  --shadow-box: 0 12px 32px -12px rgb(0 0 0 / 0.7);
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    /* 스크롤을 막았다 풀 때 화면 폭이 바뀌지 않게 자리를 늘 비워 둔다. */
+    scrollbar-gutter: stable;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+
+  /* 알림이나 창이 떠 있으면 뒤 화면은 움직이지 않는다. */
+  html:has([data-scroll-lock]:popover-open, dialog[open]) {
+    overflow: hidden;
+  }
+
+  body {
+    background: var(--color-page);
+    color: var(--color-body);
+    caret-color: var(--color-focus);
+    font-size: 0.875rem;
+    line-height: 1.55;
+  }
+
+  h1,
+  h2 {
+    color: var(--color-ink);
+    text-wrap: balance;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  /* 누르는 곳은 빠르게 두 번 눌러도 글자가 선택되지 않게 한다. */
+  button,
+  summary,
+  label {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  /* 라벨 안에 있어도 입력한 글은 선택할 수 있어야 한다. */
+  input,
+  textarea {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  ::selection {
+    background: var(--color-accent);
+    color: #fff;
+  }
+
+  ::placeholder {
+    color: var(--color-muted);
+    opacity: 1;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+}
