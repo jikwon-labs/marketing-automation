@@ -4,6 +4,8 @@ import { supabaseEnv } from "@/lib/env";
 
 /** 만료가 가까운 세션을 갱신하고, 로그인하지 않은 요청을 로그인 화면으로 보낸다. */
 export async function proxy(request: NextRequest) {
+  if (/^\/(?:demo|media|profile|r|join|review|track\.js|api\/(?:worker|events|hooks))(?:\/|$)/.test(request.nextUrl.pathname))
+    return NextResponse.next();
   const { url, key } = supabaseEnv();
   let response = NextResponse.next({ request });
 
@@ -21,7 +23,7 @@ export async function proxy(request: NextRequest) {
 
   const { data } = await supabase.auth.getClaims();
   const { pathname } = request.nextUrl;
-  const isPublic = pathname === "/login" || pathname.startsWith("/auth/") || /^\/demo(\/|$)/.test(pathname);
+  const isPublic = pathname === "/login" || pathname.startsWith("/auth/");
 
   if (!data && !isPublic) return redirectKeepingCookies(request, response, "/login");
   if (data && pathname === "/login") return redirectKeepingCookies(request, response, "/");

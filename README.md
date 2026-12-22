@@ -8,7 +8,7 @@
 
 - **기본 기능** — `main` 브랜치에서 이메일로 로그인하고 프로젝트를 추가해 프로젝트별 스페이스를 열 수 있다.
 - **데모** — [데모 화면](#데모-실행-방법)에서 예시 데이터로 초안 검토, 예약, 성과 확인까지 체험할 수 있다. 실제 계정에 글을 올리지는 않는다.
-- **개발 중** — 실제 계정 연결, 초안 생성, 예약 게시 기능을 개발하고 있다.
+- **프로젝트** — 초안을 만들고 승인한 글을 예약할 수 있다. 실제 계정 연결과 자동 작업 설정은 [운영 안내](docs/tech/operations.md)를 본다.
 
 ## 처음 쓰는 사람
 
@@ -20,7 +20,7 @@ Docker 와 Supabase CLI, pnpm 이 필요하다.
 
 1. `pnpm install`
 2. `pnpm db:start` 로 시험용 Supabase 를 띄운다. `.env.local` 이 없으면 `.env.example` 을 복사해 만든다. 실행 결과의 `PUBLISHABLE_KEY` 값을 `.env.local` 의 `SUPABASE_PUBLISHABLE_KEY` 에 넣는다. PostgREST 는 14.18 로 고정한다. 그 전 버전은 한동안 쉬었다가 로그인하면 가끔 `JWT issued at future` 로 거절한다([PostgREST 5196](https://github.com/PostgREST/postgrest/issues/5196)). 실제 Supabase 프로젝트를 만들 때도 이 버전 이상인지 본다.
-3. `pnpm dev` 를 켜고 http://127.0.0.1:3217 을 연다. `localhost` 로 열면 로그인 뒤 주소가 달라져 로그인이 풀린 것처럼 보인다.
+3. 기존 로컬 DB가 있으면 `supabase migration up --local`로 새 테이블과 작업 일정을 적용한다. `pnpm dev` 를 켜고 http://127.0.0.1:3217 을 연다. `localhost` 로 열면 로그인 뒤 주소가 달라져 로그인이 풀린 것처럼 보인다.
 4. 로그인 메일은 실제로 나가지 않는다. http://127.0.0.1:54324 의 시험용 메일함에서 링크를 누른다.
 
 검사: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm db:test`, `pnpm build`, `pnpm test:e2e`(빌드 뒤에 돌린다. 설치된 Chrome 을 쓴다).

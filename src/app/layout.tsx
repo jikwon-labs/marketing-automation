@@ -1,6 +1,4 @@
 import type { Metadata } from "next";
-import { demoEnabled } from "@/lib/demo";
-import { DemoLinks } from "./demo-links";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -11,10 +9,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ko">
-      <body className="min-h-dvh antialiased">
-        {children}
-        {demoEnabled() && <DemoLinks />}
-      </body>
+      <body className="min-h-dvh antialiased">{children}</body>
     </html>
   );
 }

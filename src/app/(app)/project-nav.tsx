@@ -20,7 +20,7 @@ export type NavItem = {
   status?: "ok" | "error";
 };
 export type NavSection = { title?: string; items: NavItem[] };
-type Project = { id: string; name: string; image?: string; href?: string; alert?: string };
+type Project = { id: string; name: string; image?: string; href?: string; alert?: string; waiting?: number };
 type NavProps = {
   projects: Project[];
   currentId?: string;
@@ -35,8 +35,16 @@ type NavProps = {
 };
 
 /** 맨 왼쪽 줄. 프로젝트를 오가는 일만 한다. */
-function Rail({ projects, currentId, newHref = "/projects/new", signOutAction = signOut, account, onPick }: NavProps & { onPick?: () => void }) {
-  const square = "inline-flex size-11 items-center justify-center rounded-xl text-muted transition-colors hover:bg-hover hover:text-ink";
+function Rail({
+  projects,
+  currentId,
+  newHref = "/projects/new",
+  signOutAction = signOut,
+  account,
+  onPick,
+}: NavProps & { onPick?: () => void }) {
+  const square =
+    "inline-flex size-11 items-center justify-center rounded-xl text-muted transition-colors hover:bg-hover hover:text-ink";
   return (
     <div className="flex w-17 shrink-0 flex-col items-center border-r border-line bg-rail py-3">
       <ul aria-label="프로젝트" className="flex min-h-0 flex-col items-center gap-2 overflow-y-auto px-2 py-1">
@@ -44,7 +52,7 @@ function Rail({ projects, currentId, newHref = "/projects/new", signOutAction = 
           <li key={project.id} className="relative">
             <Link
               href={project.href ?? `/projects/${project.id}`}
-              title={project.name}
+              title={project.waiting ? project.name + " · 승인 대기 " + project.waiting + "개" : project.name}
               aria-label={project.alert ? `${project.name}, ${project.alert}` : project.name}
               aria-current={project.id === currentId ? "page" : undefined}
               onClick={onPick}
@@ -52,16 +60,40 @@ function Rail({ projects, currentId, newHref = "/projects/new", signOutAction = 
             >
               <ProjectTile large id={project.id} name={project.name} image={project.image} />
             </Link>
-            {project.alert && <span aria-hidden className="absolute -top-0.5 -right-0.5 size-3.5 rounded-full border-2 border-rail bg-danger" />}
+            {!!project.waiting && !project.alert && (
+              <span
+                aria-hidden
+                className="pointer-events-none absolute -top-0.5 -right-0.5 min-w-4 rounded-full bg-accent px-1 text-center text-xs text-white"
+              >
+                {project.waiting}
+              </span>
+            )}
+            {project.alert && (
+              <span aria-hidden className="absolute -top-0.5 -right-0.5 size-3.5 rounded-full border-2 border-rail bg-danger" />
+            )}
           </li>
         ))}
       </ul>
-      <Link href={newHref} title="새 프로젝트" aria-label="새 프로젝트" aria-current={currentId ? undefined : "page"} onClick={onPick} className={`${square} mt-2 shrink-0 aria-[current=page]:bg-hover aria-[current=page]:text-ink`}>
+      <Link
+        href={newHref}
+        title="새 프로젝트"
+        aria-label="새 프로젝트"
+        aria-current={currentId ? undefined : "page"}
+        onClick={onPick}
+        className={`${square} mt-2 shrink-0 aria-[current=page]:bg-hover aria-[current=page]:text-ink`}
+      >
         <Plus aria-hidden className="size-5" />
       </Link>
       <div className="mt-auto pt-3" />
       {account && (
-        <Link href={account.href} title="계정 설정" aria-label="계정 설정" aria-current={account.current ? "page" : undefined} onClick={onPick} className={`${square} shrink-0 aria-[current=page]:bg-hover aria-[current=page]:text-ink`}>
+        <Link
+          href={account.href}
+          title="계정 설정"
+          aria-label="계정 설정"
+          aria-current={account.current ? "page" : undefined}
+          onClick={onPick}
+          className={`${square} shrink-0 aria-[current=page]:bg-hover aria-[current=page]:text-ink`}
+        >
           <CircleUserRound aria-hidden className="size-5" />
         </Link>
       )}
@@ -101,7 +133,11 @@ function Sidebar({ project, sections, onPick }: { project: Project; sections: Na
                     <span className="truncate">{label}</span>
                     {status === "ok" && <span aria-hidden className="mr-1 ml-auto size-2 shrink-0 rounded-full bg-ok" />}
                     {status === "error" && <span className="ml-auto shrink-0 text-xs text-danger">연결 끊김</span>}
-                    {Boolean(count) && <span className="ml-auto shrink-0 rounded-full bg-ink px-1.5 text-xs font-semibold text-page tabular-nums">{count}</span>}
+                    {Boolean(count) && (
+                      <span className="ml-auto shrink-0 rounded-full bg-ink px-1.5 text-xs font-semibold text-page tabular-nums">
+                        {count}
+                      </span>
+                    )}
                   </Link>
                 </li>
               ))}
@@ -128,7 +164,11 @@ export function ProjectNav(props: NavProps) {
         {current && <Sidebar project={current} sections={sections} />}
       </nav>
       <div className="sticky top-0 z-20 flex items-center border-b border-line bg-side p-1.5 md:hidden">
-        <button type="button" popoverTarget="project-menu" className="flex min-h-11 min-w-0 items-center gap-2 rounded-lg px-2.5 font-semibold text-ink">
+        <button
+          type="button"
+          popoverTarget="project-menu"
+          className="flex min-h-11 min-w-0 items-center gap-2 rounded-lg px-2.5 font-semibold text-ink"
+        >
           {current && <ProjectTile id={current.id} name={current.name} image={current.image} />}
           <span className="truncate">{current?.name ?? "새 프로젝트"}</span>
           <ChevronDown aria-hidden className="size-4 shrink-0 text-muted" />

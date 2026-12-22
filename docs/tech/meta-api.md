@@ -25,7 +25,7 @@
 
 막힌 것과 한도
 
-- 게시 한도: 24시간 동안 API 게시 100건(캐러셀은 1건). 같은 문서의 캐러셀 항목에는 50건으로 적혀 있어 엇갈린다.
+- 게시 한도: 24시간 동안 API 게시 100건(캐러셀은 1건). [Instagram 게시 가이드](https://developers.facebook.com/documentation/instagram-platform/content-publishing)의 게시 한도 항목을 기준으로 한다.
 - 쇼핑 태그, 필터, JPEG 외 이미지, 릴스·스토리의 대체 텍스트는 API 로 안 된다. 음악은 인스타그램 로그인일 때만 안 된다(위 Audio API).
 - 캐러셀 하위 항목에는 `is_ai_generated` 와 `collaborators` 를 넣을 수 없다(Postiz `instagram.provider.ts:886-894`, 코드 근거. 공식 문서는 다시 확인할 것).
 - 테스트 릴스는 한도를 넘기면 24시간 넘게 막힐 수 있다는 언급이 있다(벤더 글, Metricool 도움말).
@@ -74,15 +74,15 @@
 
 ## 다시 확인할 것
 
-- 인스타 하루 API 게시 한도가 100건인지 50건인지.
-- 게시할 이미지·영상을 공개 URL 로 넘겨야 하는 조건(어느 저장소 URL 이 허용되는지, 만료되는 서명 URL 이 되는지).
-- 장기 토큰의 유효 기간과 갱신 방법(인스타 로그인, 스레드 각각). 갱신 예약 시각을 여기에 맞춘다.
+- 풀림(2026-12-22) · [Instagram 게시 가이드](https://developers.facebook.com/documentation/instagram-platform/content-publishing)는 직전 24시간 API 게시 100건으로 설명한다.
+- 일부 풀림(2026-12-22) · [Instagram 게시 가이드](https://developers.facebook.com/documentation/instagram-platform/content-publishing)에 따르면 게시 요청 당시 Meta가 미디어를 공개 주소에서 읽을 수 있어야 한다. 특정 저장소나 서명 주소의 허용 여부는 명시적으로 확인하지 못했다.
+- 풀림(2026-12-22) · [인스타그램 로그인](https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/business-login)과 [스레드](https://developers.facebook.com/documentation/threads/get-started/long-lived-tokens)의 장기 토큰은 60일간 유효하다. 만료 전에 각 호스트의 /refresh_access_token 으로 갱신한다. 스레드는 발급 후 24시간이 지나야 한다.
 - Business Discovery 로 다른 프로페셔널 계정의 공개 게시물·지표를 어디까지 읽을 수 있는지.
 - 풀림(2026-12-13): 댓글 단 사람에게 보내는 DM(private reply)은 댓글 뒤 7일 안, 댓글 하나당 1회, 권한 `instagram_manage_messages`. 출처는 위 "되는 것".
 - 풀림(2026-12-13): 릴스 음악은 Audio API 로 붙인다(페이스북·통합 로그인만). 공동 작업자는 협업 게시로 되고 캐러셀 하위 항목에는 못 넣는다(코드 근거). 커버 이미지는 아직 확인하지 못했다.
 - 릴스 음원의 `audio_id` 를 어떻게 찾는지, 쓸 수 있는 음원 범위.
 - 캐러셀 하위 항목에 `is_ai_generated`·`collaborators` 를 못 넣는다는 것의 공식 문서 근거.
-- 인스타의 게시 한도 사용량을 읽는 방법(스레드 `/threads_publishing_limit` 에 해당하는 것).
+- 풀림(2026-12-22) · [Instagram 게시 가이드](https://developers.facebook.com/documentation/instagram-platform/content-publishing)의 `GET /{IG_ID}/content_publishing_limit` 으로 사용량을 읽는다.
 - 풀림(2026-12-13): 스레드 shares 지표는 있다(Meta 공식 샘플 `src/index.js:67`). 스레드 API 의 공식 미지원 목록과 예약 게시 지원 여부는 아직 확인하지 못했다.
 - 스레드 clicks 지표가 실제로 받아지는지(2025년 7월 API 추가, 2026년 9월 앱 인사이트에서 빠졌다는 보도).
 - 스레드 `auto_publish_text`(컨테이너 없이 텍스트 바로 게시)가 있는지. 지금은 (검색 요약) 수준이다.

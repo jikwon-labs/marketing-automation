@@ -2,6 +2,8 @@ import { expect, test } from "@playwright/test";
 import { DEMO_STEPS } from "../src/lib/demo";
 
 test("목업 화면이 모두 열리고 옆으로 넘치지 않는다", async ({ page }, info) => {
+  // 모든 데모 경로를 순회하며 화면마다 스크린샷을 남긴다.
+  test.setTimeout(120_000);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   // 404 화면은 브라우저가 스스로 오류로 적으므로 뺀다.

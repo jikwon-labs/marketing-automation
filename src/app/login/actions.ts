@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 export type LoginState = { email: string; error?: string; sent?: boolean };
 
 export async function sendLoginLink(_previous: LoginState, formData: FormData): Promise<LoginState> {
+  if (process.env.GOOGLE_LOGIN === "1") return { email: "", error: "Google로 로그인해 주세요." };
   const raw = formData.get("email");
   const email = typeof raw === "string" ? raw.trim() : "";
   if (!z.email().safeParse(email).success) {

@@ -1,11 +1,15 @@
 import "server-only";
 import { cache } from "react";
 import { requireUser } from "./supabase/server";
+import { db } from "./db";
 
-/** 내 프로젝트 목록. 최근에 만든 것이 먼저다. 한 요청 안에서는 한 번만 읽는다. */
 export const listProjects = cache(async () => {
-  const { supabase } = await requireUser();
-  const { data, error } = await supabase.from("brand").select("id, name").order("created_at", { ascending: false });
-  if (error) throw new Error("프로젝트 목록을 읽지 못했습니다.", { cause: error });
-  return data;
+  const { userId } = await requireUser();
+  const result = await db()<{ id: string; name: string; image?: string; waiting: number; failed: number }[]>`
+ select b.id,b.name,s.state->>'logo' as image,
+ (select count(*)::int from jsonb_array_elements(s.state->'posts') p where p->>'status'='초안') waiting,
+ (select count(*)::int from jsonb_array_elements(s.state->'posts') p where p->>'status' in ('확인 불가','실패')) failed
+ from public.brand b join private.access a on a.brand=b.id left join private.studio s on s.brand=b.id
+ where a.person=${userId} order by b.created_at desc`;
+  return [...result];
 });

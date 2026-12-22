@@ -1,0 +1,51 @@
+import { notFound } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { db } from "@/lib/db";
+import { primaryButton } from "@/app/styles";
+import { sentences } from "@/lib/studio";
+export const metadata = { robots: { index: false, follow: false }, referrer: "no-referrer" as const };
+async function comment(token: string, line: number, form: FormData) {
+  "use server";
+  const sql = db();
+  const text = z.string().trim().min(1).max(500).parse(form.get("text"));
+  const [row] = await sql`select body from private.preview where id=${z.uuid().parse(token)} and expires>now()`;
+  if (!row || !Number.isInteger(line) || !sentences(row.body)[line]) notFound();
+  await sql`insert into private.feedback(preview,sentence,body) select id,${line},${text} from private.preview where id=${token} and expires>now() and (select count(*) from private.feedback where preview=${token})<100`;
+  revalidatePath("/review/" + token);
+}
+export default async function Review({ params }: PageProps<"/review/[token]">) {
+  const { token } = await params;
+  if (!z.uuid().safeParse(token).success) notFound();
+  const [row] = await db()`select body from private.preview where id=${token} and expires>now()`;
+  if (!row) notFound();
+  const comments = await db()`select body,sentence from private.feedback where preview=${token} order by created`;
+  return (
+    <main className="mx-auto max-w-xl space-y-4 px-5 py-16">
+      <h1 className="text-xl font-semibold">콘텐츠 미리보기</h1>
+      <p className="text-muted">링크를 가진 사람에게 의견이 보입니다. 개인정보는 적지 마세요.</p>
+      {sentences(row.body).map((sentence, i) => (
+        <section className="space-y-2 rounded-xl border border-line p-4" key={i}>
+          <p className="text-lg text-ink">{sentence}</p>
+          {comments
+            .filter((c) => c.sentence === i)
+            .map((c, j) => (
+              <p key={j} className="border-l-2 border-accent pl-3">
+                {c.body}
+              </p>
+            ))}
+          <form className="flex gap-2" action={comment.bind(null, token, i)}>
+            <input
+              name="text"
+              required
+              maxLength={500}
+              className="min-w-0 flex-1 rounded-lg bg-raised px-3"
+              placeholder="이 문장에 의견 남기기"
+            />
+            <button className={primaryButton}>등록</button>
+          </form>
+        </section>
+      ))}
+    </main>
+  );
+}

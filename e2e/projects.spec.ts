@@ -108,3 +108,262 @@ test("로그인한 뒤 없는 주소를 열면 404 화면에서 돌아올 수 �
   await page.getByRole("link", { name: "처음으로" }).click();
   await expect(page.getByRole("heading", { name: "홍보할 서비스를 소개해 주세요" })).toBeVisible();
 });
+
+test("실제 스페이스에서 초안을 만들고 검토·예약·제외·복원한다", async ({ page }) => {
+  test.setTimeout(90000);
+  await login(page);
+  await addProject(page, "운영 시험");
+  const root = page.url();
+  const button = (name: string) => page.getByRole("button", { name, exact: true }).first();
+  await expect(page.getByRole("navigation", { name: "데모 바로가기" })).toHaveCount(0);
+  await page.getByPlaceholder("만들면서 겪은 일").fill("모바일 입력 과정을 두 단계 줄였어요.");
+  await button("다음").click();
+  await expect(page.getByText("3 / 4 · 계정 연결")).toBeVisible();
+  await button("다음").click();
+  await button("첫 초안 만들기").click();
+  await expect(page.getByRole("heading", { name: "초안 검토 5개" })).toBeVisible();
+  await button("다시 만들기").click();
+  await button("더 짧게").click();
+  await button("새 초안 만들기").click();
+  await expect(page.getByText("요청한 느낌 · 더 짧게")).toBeVisible();
+  await button("되돌리기").click();
+  await expect(page.getByText("요청한 느낌 · 더 짧게")).toHaveCount(0);
+  await button("제외").click();
+  await page.getByPlaceholder("제외 사유").fill("같은 소재가 반복됨");
+  await button("제외하기").click();
+  await expect(page.getByRole("heading", { name: "초안 검토 4개" })).toBeVisible();
+  await page.goto(root + "?view=excluded");
+  await expect(page.getByText("제외 사유 · 같은 소재가 반복됨")).toBeVisible();
+  await button("되살리기").click();
+  await expect(page.getByText("제외한 콘텐츠가 없습니다.")).toBeVisible();
+  await page.goto(root + "?view=write");
+  await page.getByLabel("콘텐츠 내용").fill("다음 버전의 작은 변화");
+  await expect(page.getByText("임시저장됨")).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel("콘텐츠 내용")).toHaveValue("다음 버전의 작은 변화");
+  await button("카드 이미지 만들기").click();
+  await button("다크").click();
+  await expect(page.getByRole("img", { name: "첨부 이미지" })).toBeVisible();
+  await button("예약하기").click();
+  await expect(page).toHaveURL(/view=calendar/);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "예약된 콘텐츠 1개" })).toBeVisible();
+  await page.getByRole("button", { name: /재승인 필요/ }).click();
+  await button("예약 취소").click();
+  await expect(page.getByRole("heading", { name: "예약된 콘텐츠 0개" })).toBeVisible();
+  for (const view of [
+    "materials",
+    "stats",
+    "links",
+    "ga4",
+    "gsc",
+    "threads",
+    "instagram",
+    "settings",
+    "advice",
+    "account",
+    "past",
+    "memory",
+    "member",
+    "inbox",
+    "campaigns",
+  ]) {
+    await page.goto(root + "?view=" + view);
+    await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+    await expect(page.getByText("문제가 발생했습니다")).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), view).toBe(false);
+  }
+});
+test("추적 링크와 메모리, 계정 설정은 새로고침해도 남는다", async ({ page, request }) => {
+  await login(page);
+  await addProject(page, "데이터 시험");
+  const root = page.url();
+  await page.goto(root + "?view=links");
+  await page.getByPlaceholder("링크 이름").fill("기능 안내");
+  await page.getByLabel("공개 프로필에 표시").check();
+  await page.getByRole("button", { name: "링크 만들기" }).click();
+  await expect(page.getByText(/기능 안내 · 클릭 0회/)).toBeVisible();
+  const path = await page.getByText("프로필 링크 페이지").getAttribute("href");
+  const profile = await request.get(path!);
+  const link = (await profile.text()).match(/href="(\/r\/[a-f0-9-]+)"/)?.[1];
+  expect(link).toBeTruthy();
+  const redirect = await request.get(link!, { maxRedirects: 0 });
+  expect(redirect.status()).toBe(302);
+  expect(redirect.headers().location).toContain("utm_content=");
+  await page.reload();
+  await expect(page.getByText(/기능 안내 · 클릭 1회/)).toBeVisible();
+  await page.goto(root + "?view=memory");
+  await page.getByPlaceholder(/지킬 내용/).fill("먼저 질문하기");
+  await page.getByRole("button", { name: "추가", exact: true }).click();
+  await expect(page.getByText("먼저 질문하기")).toBeVisible();
+  await page.goto(root + "?view=account");
+  await page.getByLabel("표시 이름").fill("테스트 팀원");
+  await page.getByRole("button", { name: "저장", exact: true }).click();
+  await expect(page.getByText("저장했습니다.")).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel("표시 이름")).toHaveValue("테스트 팀원");
+});
+
+test("공개 검토 링크는 선택한 글만 보여 주고 중지하면 열리지 않는다", async ({ page, browser }) => {
+  await login(page);
+  await addProject(page, "검토 시험");
+  const root = page.url();
+  await page.goto(root + "?view=write");
+  await page.getByLabel("콘텐츠 내용").fill("검토용 첫 문장입니다. 두 번째 문장입니다.");
+  await page.getByRole("button", { name: "초안 저장" }).click();
+  await expect(page).toHaveURL(/view=drafts/);
+  await page.getByText(/외부 검토/).click();
+  await page.getByRole("button", { name: "공개 링크 만들기" }).click();
+  const url = await page.getByText("공유한 본문 보기").getAttribute("href");
+  const outsider = await browser.newPage();
+  await outsider.goto(url!);
+  await expect(outsider.getByText("검토 시험")).toHaveCount(0);
+  await outsider.getByPlaceholder("이 문장에 의견 남기기").last().fill("이 문장을 줄여 주세요.");
+  await outsider.getByRole("button", { name: "등록" }).last().click();
+  await expect(outsider.getByText("이 문장을 줄여 주세요.")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(/공유본 2번째 문장/)).toBeVisible();
+  await page.getByText(/외부 검토/).click();
+  await page.getByRole("button", { name: "공유 중지" }).click();
+  await expect(page.getByText("공개 링크 만들기")).toBeVisible();
+  await outsider.reload();
+  await expect(outsider.getByText("검토용 첫 문장입니다.")).toHaveCount(0);
+  await outsider.close();
+});
+
+test("같은 채널의 같은 시각만 예약 충돌로 알리고 사람이 유지 여부를 정한다", async ({ page }) => {
+  await login(page);
+  await addProject(page, "시간 시험");
+  const root = page.url();
+  for (const text of ["첫 예약", "겹친 예약"]) {
+    await page.goto(root + "?view=write");
+    await page.getByLabel("콘텐츠 내용").fill(text);
+    const label = text === "첫 예약" ? "예약하기" : "그대로 예약하기";
+    await page.getByRole("button", { name: label, exact: true }).click();
+    await expect(page).toHaveURL(/view=calendar/);
+  }
+  await expect(page.getByRole("heading", { name: "예약된 콘텐츠 2개" })).toBeVisible();
+  await page.goto(root + "?view=settings");
+  await page.getByText("프로젝트 삭제", { exact: true }).click();
+  await page.getByPlaceholder("시간 시험").fill("다른 이름");
+  await page.getByRole("button", { name: "영구 삭제" }).click();
+  await expect(page.getByText("프로젝트 이름이 다릅니다.")).toBeVisible();
+  await page.getByPlaceholder("시간 시험").fill("시간 시험");
+  await page.getByRole("button", { name: "영구 삭제" }).click();
+  await expect(page).toHaveURL(/projects\/new$/);
+});
+
+test("이미지를 저장하는 동안 작성한 본문을 임시저장에도 반영한다", async ({ page }) => {
+  await login(page);
+  await addProject(page, "업로드 시험");
+  await page.goto(page.url() + "?view=write");
+  const input = page.getByLabel("콘텐츠 내용");
+  await input.fill("올리기 전");
+  let release!: () => void;
+  const wait = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/media/*", async (route) => {
+    if (route.request().method() === "POST") await wait;
+    await route.continue();
+  });
+  await page.getByRole("button", { name: "카드 이미지 만들기" }).click();
+  const upload = page.waitForRequest((r) => r.method() === "POST" && r.url().includes("/media/"));
+  await page.getByRole("button", { name: "다크", exact: true }).click();
+  await upload;
+  await expect(page.getByRole("button", { name: "초안 저장" })).toBeDisabled();
+  await input.fill("업로드 중에 더 쓴 문장");
+  release();
+  await expect(page.getByRole("img", { name: "첨부 이미지" })).toBeVisible();
+  await expect(input).toHaveValue("업로드 중에 더 쓴 문장");
+  await expect(page.getByText("임시저장됨")).toBeVisible();
+  await page.reload();
+  await expect(input).toHaveValue("업로드 중에 더 쓴 문장");
+  await expect(page.getByRole("img", { name: "첨부 이미지" })).toBeVisible();
+});
+
+test("자동 새로고침 뒤에도 다른 탭에서 먼저 저장한 초안을 덮어쓰지 않는다", async ({ page }) => {
+  await login(page);
+  await addProject(page, "동시 수정 시험");
+  const root = page.url();
+  await page.goto(root + "?view=write");
+  await page.getByLabel("콘텐츠 내용").fill("원래 문장");
+  await page.getByRole("button", { name: "초안 저장" }).click();
+  await expect(page).toHaveURL(/view=drafts/);
+  const other = await page.context().newPage();
+  await page.clock.install();
+  await page.reload();
+  await other.goto(root + "?view=drafts");
+  for (const tab of [page, other]) {
+    await tab.getByRole("button", { name: "직접 수정" }).click();
+    await tab.getByLabel("콘텐츠 내용").fill(tab === page ? "내 편집 내용" : "먼저 저장한 글");
+  }
+  await other.getByRole("button", { name: "초안 저장" }).click();
+  await expect(other.locator("article").getByText("먼저 저장한 글", { exact: true })).toBeVisible();
+  await page.bringToFront();
+  const refreshed = page.waitForResponse((r) => r.request().headers().rsc === "1" && r.url().includes("view=drafts"));
+  await page.clock.fastForward(61000);
+  await (await refreshed).finished();
+  await expect(page.getByLabel("콘텐츠 내용")).toHaveValue("내 편집 내용");
+  await expect(page.getByText(/이미 바뀐 글입니다/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "초안 저장" })).toBeDisabled();
+  await expect(page.getByLabel("콘텐츠 내용")).toHaveValue("내 편집 내용");
+  await other.reload();
+  await expect(other.locator("article").getByText("먼저 저장한 글", { exact: true })).toBeVisible();
+  await other.getByRole("button", { name: "승인하고 예약" }).click();
+  await expect(other).toHaveURL(/view=calendar/);
+  await page.bringToFront();
+  await page.clock.fastForward(61000);
+  await expect(page.getByRole("heading", { name: "초안 검토 0개" })).toBeVisible();
+  await expect(page.getByLabel("콘텐츠 내용")).toHaveValue("내 편집 내용");
+  await expect(page.getByRole("button", { name: "초안 저장" })).toBeDisabled();
+  await other.close();
+});
+
+test("프로젝트 설정을 연달아 저장하고 새로고침해도 마지막 변경이 남는다", async ({ page, isMobile }) => {
+  await login(page);
+  await addProject(page, "설정 저장 시험");
+  await page.goto(page.url() + "?view=settings");
+  const save = page.getByRole("button", { name: "저장", exact: true });
+  for (const value of ["첫 번째 수정", "두 번째 수정"]) {
+    await page.getByLabel("프로젝트 이름").fill(value);
+    await save.click();
+    await expect(page.getByRole(isMobile ? "button" : "link", { name: value }).first()).toBeVisible();
+    await expect(save).toBeEnabled();
+  }
+  await page.reload();
+  await expect(page.getByLabel("프로젝트 이름")).toHaveValue("두 번째 수정");
+});
+
+test("이미지 업로드가 끝나기 전에는 소재와 프로젝트 로고를 저장하지 않는다", async ({ page }) => {
+  await login(page);
+  await addProject(page, "첨부 시험");
+  const root = page.url();
+  const buffer = await page.screenshot({ clip: { x: 0, y: 0, width: 30, height: 30 } });
+  for (const view of ["materials", "settings"]) {
+    await page.goto(root + "?view=" + view);
+    const save = page.getByRole("button", { name: view === "materials" ? "추가" : "저장", exact: true });
+    let release!: () => void;
+    const wait = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(
+      "**/media/*",
+      async (route) => {
+        if (route.request().method() === "POST") await wait;
+        await route.continue();
+      },
+      { times: 1 },
+    );
+    if (view === "materials") await page.getByPlaceholder(/겪은 일이나/).fill("이미지와 함께 저장");
+    await page.locator('input[type="file"]').first().setInputFiles({ name: "sample.png", mimeType: "image/png", buffer });
+    await expect(save).toBeDisabled();
+    release();
+    await expect(page.getByRole("img", { name: "첨부 이미지" })).toBeVisible();
+    await expect(save).toBeEnabled();
+    await save.click();
+    await expect(page.getByText("저장했습니다.")).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole("img", { name: "첨부 이미지" }).first()).toBeVisible();
+  }
+});

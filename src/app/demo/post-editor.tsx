@@ -14,10 +14,23 @@ const LOOKS = { 다크: "bg-side text-ink border border-line-strong", 라이트:
 
 export function PostPicture({ image, text }: { image: PostImage; text: string }) {
   if (image.kind === "file") {
-    return <Image unoptimized src={image.url} alt="업로드한 이미지" width={176} height={220} className="aspect-4/5 w-44 rounded-lg object-cover" />;
+    return (
+      <Image
+        unoptimized
+        src={image.url}
+        alt="업로드한 이미지"
+        width={176}
+        height={220}
+        className="aspect-4/5 w-44 rounded-lg object-cover"
+      />
+    );
   }
   return (
-    <div role="img" aria-label="텍스트로 만든 카드 이미지" className={`flex aspect-4/5 w-44 items-center rounded-lg p-5 ${LOOKS[image.look]}`}>
+    <div
+      role="img"
+      aria-label="텍스트로 만든 카드 이미지"
+      className={`flex aspect-4/5 w-44 items-center rounded-lg p-5 ${LOOKS[image.look]}`}
+    >
       <p className="line-clamp-6 text-base leading-snug font-semibold">{text.split("\n")[0] || "첫 문장이 카드에 들어가요"}</p>
     </div>
   );
@@ -66,7 +79,12 @@ export function PostEditor({ draft, onChange, revised }: { draft: Draft; onChang
           <PostPicture image={image} text={text} />
           <div className="flex flex-col items-start gap-2">
             {image.kind === "card" && (
-              <Segment label="카드 스타일" options={["다크", "라이트", "컬러"]} value={image.look} onChange={(look) => onChange({ ...draft, image: { kind: "card", look } })} />
+              <Segment
+                label="카드 스타일"
+                options={["다크", "라이트", "컬러"]}
+                value={image.look}
+                onChange={(look) => onChange({ ...draft, image: { kind: "card", look } })}
+              />
             )}
             <button type="button" onClick={() => onChange({ ...draft, image: undefined })} className={quietButton}>
               {image.kind === "card" ? "카드 삭제" : "이미지 삭제"}
@@ -88,7 +106,11 @@ export function PostEditor({ draft, onChange, revised }: { draft: Draft; onChang
               }}
             />
           </label>
-          <button type="button" onClick={() => onChange({ ...draft, image: { kind: "card", look: "라이트" } })} className={`${quietButton} gap-1.5`}>
+          <button
+            type="button"
+            onClick={() => onChange({ ...draft, image: { kind: "card", look: "라이트" } })}
+            className={`${quietButton} gap-1.5`}
+          >
             <LayoutTemplate aria-hidden className="size-4" />
             카드 이미지 만들기
           </button>
@@ -111,13 +133,4 @@ export function PostEditor({ draft, onChange, revised }: { draft: Draft; onChang
   );
 }
 
-const field = "min-h-11 rounded-lg border border-line-strong bg-page px-2.5 text-base text-ink outline-none focus:border-focus sm:min-h-8 sm:text-sm";
-
-export function WhenFields({ date, time, min, onChange }: { date: string; time: string; min: string; onChange: (when: { date: string; time: string }) => void }) {
-  return (
-    <div className="flex flex-wrap gap-2">
-      <input type="date" aria-label="게시 날짜" value={date} min={min} required onChange={(event) => onChange({ date: event.target.value, time })} className={field} />
-      <input type="time" aria-label="게시 시간" value={time} required onChange={(event) => onChange({ date, time: event.target.value })} className={field} />
-    </div>
-  );
-}
+export { WhenFields } from "../ui/when";
