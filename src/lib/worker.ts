@@ -266,7 +266,9 @@ async function syncAccount(a: Connection, s: Studio, now: number, hourly: boolea
       if (fresh.length)
         notify(s, "소재", "검색어 ‘" + s.watch + "’ 관련 참고 글 " + fresh.length + "개를 찾았습니다.", "materials");
     }
-    const rows = await social(a, token);
+    const rows = await social(a, token, (ages) => {
+      (s.ages ??= {})[v] = ages;
+    });
     s.dashboard[v] = rows;
     const followers = rows.find((r) => r.label === "팔로워");
     if (followers)
