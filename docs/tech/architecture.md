@@ -1,6 +1,6 @@
 # 웹 서비스 구조 (초안)
 
-아직 스택을 정하지 않았다(DECISIONS 1차 8번). 이 문서는 무엇이 필요한지와 스택 제안을 적는다. 정하면 DECISIONS 에 덧붙이고 이 문서를 고친다.
+스택은 DECISIONS 4차에서 정했다. 이 문서는 무엇이 필요한지와 그 스택으로 어떻게 나누는지 적는다.
 
 ## 이 서비스가 해야 하는 일의 성격
 
@@ -39,11 +39,15 @@
 
 ```
 workspace          사용자 묶음 (1차는 나 혼자지만 처음부터 둔다)
-brand              브랜드 프로필: 이름, 설명, 링크, 자산, 말투 기본값
+brand              프로젝트 스페이스 하나(DECISIONS 3차 15번). 이름, 설명, 링크, 자산, 원하는 느낌, 말투 기본값
 social_account     brand 에 붙은 인스타·스레드 계정, 로그인 방식, 토큰(암호화), 만료일, 다음 갱신 예약 시각, 권한,
                    발행 모드(manual|auto), 주간 목표 건수, 큐 일시정지 해제 시각(한도에 걸렸을 때)
 strategy, pillar   한 장짜리 전략과 콘텐츠 기둥 (버전 관리)
 strategy_input     전략 재료와 질문 답변
+experiment_round   글 묶음 한 번: brand, 회차, 시작일, 조언 예정 시각, 상태
+                   (post 에 experiment_round_id, approach(접근 이름), technique_id, is_exploration 을 더한다)
+advice             조언 기록: 회차 또는 질문, 근거 숫자, 확신 정도, 추천한 기법, 사용자의 선택
+technique          기법 모음 항목(`docs/research/playbook/` 에서 가져온다): 맞을 때, 안 맞을 때, 근거 등급, 출처
 calendar_month     brand 의 월별 캘린더, 상태(draft|confirmed)
 post               게시물 한 건 (플랫폼별로 따로)
 approval           승인 기록: 응답 종류(approve|edit|revise|discard), 직접 수정 전후 내용
@@ -113,18 +117,17 @@ voice_rule_suggestion  직접 수정 전후 차이에서 나온 말투 규칙 �
 - 생성 뒤 규칙 검사(글자 수, 금지어, 광고 표시, AI 표시)를 코드로 돌린다. 모델에게 검사를 맡기지 않는다.
 - 생성에 쓴 입력과 출력, 모델, 시각을 남긴다. 리포트에서 "어떤 초안이 잘 됐나"를 볼 때 쓴다.
 
-## 스택 제안 (미정)
+## 스택
 
-후보 하나를 적어 둔다. 첫 구현 때 비교해서 정한다.
+근거와 제한은 DECISIONS 4차 20~23번에 있다.
 
-- 웹 앱: Next.js (모바일 승인 화면까지 한 코드)
-- DB·인증·저장소: Supabase (Postgres, Auth, 공개 버킷으로 미디어 URL, 행 단위 보안으로 workspace 분리)
-- 작업 큐·스케줄러: Postgres 기반 큐 + 별도 워커, 또는 Supabase cron. 예약 게시는 분 단위 정확도면 충분하다.
-- 생성: Claude API (모델은 구현 때 고른다)
-- 카드뉴스 렌더링: HTML 템플릿을 이미지로 렌더링 (한국어 글꼴 포함)
-- 배포: 웹 앱과 워커를 따로 띄울 수 있는 곳
+- 웹 앱과 API: Next.js(TypeScript), Vercel 배포
+- DB·로그인·저장소: Supabase (Postgres, Auth, 공개 버킷, 행 단위 보안으로 workspace 분리)
+- 작업 큐: Postgres 의 `job` 표. Supabase Cron 이 1분마다 작업 주소를 부른다. 작업 주소는 비밀 값으로 막아 밖에서 부를 수 없게 한다.
+- 생성: Claude API. 모델은 생성 기능을 붙일 때 고른다. 숫자 계산과 규정 검사는 코드가 한다.
+- 카드뉴스 렌더링(2차): HTML 템플릿을 이미지로 렌더링
 
-정할 때 볼 기준: 웹훅용 공개 주소, 오래 도는 워커를 띄울 수 있는지, 정기 작업, 미디어 공개 URL, 토큰 암호화 저장, 비용.
+위 "구성 요소" 그림의 워커는 따로 떠 있는 서버가 아니라 이 작업 주소다.
 
 ## 보안
 
