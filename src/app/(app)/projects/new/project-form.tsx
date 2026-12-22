@@ -52,6 +52,7 @@ export function ProjectForm({ action: submit = createProject, values = empty, bu
           </button>
         </div>
       </div>
+      <p className="mt-2 px-1 text-sm text-muted">모임을 알릴 때는 날짜 하나와 시작 시간, 장소, 참가 조건, 신청 방법을 함께 적어 주세요.</p>
       <div role="group" aria-label="말투 (선택)" className="mt-3 flex flex-wrap justify-center gap-2">
         {MOODS.map((option) => (
           <button

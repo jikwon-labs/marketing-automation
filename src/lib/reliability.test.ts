@@ -65,6 +65,15 @@ describe.runIf(process.env.TEST_LOCAL_DB === "1")("예약과 생성 작업", () 
     await pool?.end();
   });
 
+  test("예약 후 행사 시각이 지나면 지연된 워커가 외부로 보내지 않는다", async () => {
+    const text = "2020년 1월 1일 오후 4시 모임입니다. 댓글로 신청해 주세요.";
+    state.posts.push({ ...post(), text, source: text, event: { date: "2020-01-01", time: "16:00" } });
+    await write(id, state);
+    await runProject(id);
+    expect((await read(id)).s.posts[0]).toMatchObject({ status: "실패", error: expect.stringContaining("지났습니다") });
+    expect(publish).not.toHaveBeenCalled();
+  });
+
   test("워커가 다시 실행돼도 동영상 컨테이너는 한 번만 만들고 응답 유실 시 재게시하지 않는다", async () => {
     state.posts.push({ ...post(), video: crypto.randomUUID() });
     await write(id, state);

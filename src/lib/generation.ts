@@ -2,8 +2,9 @@ import "server-only";
 import { isDeepStrictEqual as equal } from "node:util";
 import { sameSlot } from "./slot";
 import { access, db, save, studio } from "./db";
-import { advise, ensure, generate, note, remake } from "./planner";
-import { notify, type Content, type Post, type Studio } from "./studio";
+import { advise, ensure, generate, InputError, note, remake } from "./planner";
+import { eventLabel, noteAnchor, projectPromotion, promotion } from "./promotion";
+import { dateOf, notify, type Content, type Post, type Studio } from "./studio";
 
 import { chargeAI, generationActions } from "./quota";
 export { generationActions } from "./quota";
@@ -71,6 +72,11 @@ export async function runGeneration({ id, version, user, op, key, text, reason, 
           : undefined;
     if (op === "소재로 만들기") ensure(material);
     const made = await generate(b, { ...s, posts: [...s.posts] }, user, { material, original, channel });
+    const event = material ? promotion(material.text, noteAnchor(material)) :
+      original ? original.event ?? promotion(original.source, original.date) : projectPromotion(b, s, dateOf());
+    if (!made.length && event && op !== "시작")
+      throw new InputError(event.date ? eventLabel(event) + " 남은 게시 시간이나 새 문안이 없습니다. 초안과 게시 주기를 확인해 주세요."
+        : "원문에 행사 날짜를 하나만 적어 주세요. 연도와 월, 일을 확인해 주세요.");
     if (op !== "시작")
       ensure(made.length, "게시할 시간이 비어 있지 않거나 새 초안을 만들 소재가 부족합니다. 게시 주기와 소재함을 확인해 주세요.");
     apply = (latest) => {
@@ -106,7 +112,8 @@ export async function runGeneration({ id, version, user, op, key, text, reason, 
       if (made.length) notify(latest, "초안", "새 초안 " + made.length + "개를 검토해 주세요.", "drafts");
     };
     next = "drafts";
-    message = made.length + "개를 만들었습니다.";
+    message = made.length ? made.length + "개를 만들었습니다." :
+      "초안을 만들지 못했습니다. 일정과 소재를 확인해 주세요.";
   }
 
   await db().begin(async (sql) => {

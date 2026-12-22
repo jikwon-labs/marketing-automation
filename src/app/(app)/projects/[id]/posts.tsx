@@ -9,6 +9,7 @@ import { WhenFields } from "@/app/ui/when";
 import { primaryButton, quietButton } from "@/app/styles";
 import { type Content, type Post, channels, providerOf, issues, kindLabel, postStatusLabel, emptyContent, dateOf, stamp, instant } from "@/lib/studio";
 import { postLength, POST_LIMITS } from "@/lib/post-check";
+import { deadline, eventLabel, matchesEvent, projectPromotion, promotion, promotionIssue } from "@/lib/promotion";
 import { planOf } from "@/lib/cadence";
 import { sameSlot, nextFreeTime } from "@/lib/slot";
 import { Action, Copy, Form, useSpace, field, title, panel, muted, row } from "./shared";
@@ -52,6 +53,11 @@ export function Editor({ post, close }: { post?: Post; close?: () => void }) {
   const option = (patch: NonNullable<Content["thread"]>) => update({ thread: { ...c.thread, ...patch } });
   const ready = accounts.find((a) => a.provider === providerOf(channel) && !a.problem);
   const problems = issues(c, s.banned);
+  const event = post?.event ?? (post && promotion(post.source, post.date));
+  const edited = post && { ...post, ...c, eventReview: post.eventReview &&
+    (text === post.text || (!!event && !matchesEvent(text, event))) };
+  const warning = edited ? promotionIssue(edited, now) : "";
+  const immediateWarning = edited ? promotionIssue(edited, now, true) : "";
   const taken = s.posts.filter((p) => p.id !== post?.id && ongoing(p));
   const clash = taken.find((p) => sameSlot(p, c));
   const free = clash && nextFreeTime(c, taken);
@@ -176,6 +182,20 @@ export function Editor({ post, close }: { post?: Post; close?: () => void }) {
           <WhenFields date={date} time={time} min={dateOf(now)} onChange={update} />
           <span className={muted}>한국 시간</span>
         </div>
+        {(event || post?.eventReview) && (
+          <div className="space-y-1 rounded-lg border border-line p-3 text-sm">
+            {event?.date && <p>행사 안내는 {eventLabel(event)} 게시할 수 있습니다.</p>}
+            {warning && <p role="alert" className="text-warn">{warning}</p>}
+            <p className={muted}>
+              이 글만 수정하면 다른 글에는 반영되지 않습니다.{" "}
+              <Link href={post?.noteId ? "?view=materials" : "?view=settings#description"} className="text-focus underline">
+                {post?.noteId ? "소재함에서 일정 변경" : "서비스 설명에서 일정 변경"}
+              </Link>
+            </p>
+            {post?.eventReview && <p className="whitespace-pre-line">변경된 원문 · {post.source}</p>}
+            {!!image && <p className={muted}>이미지에 적힌 일정도 확인해 주세요.</p>}
+          </div>
+        )}
         {clash && (
           <div className={row + " text-warn"}>
             같은 시간에 {channel} 예약이 있습니다.{" "}
@@ -219,21 +239,21 @@ export function Editor({ post, close }: { post?: Post; close?: () => void }) {
           </button>
           <button
             className={quietButton + " disabled:opacity-50"}
-            disabled={!!problems.length || pending || uploading || changed}
+            disabled={!!warning || !!problems.length || pending || uploading || changed}
             onClick={() => submit("직접 하기")}
           >
             직접 게시
           </button>
           <button
             className={quietButton + " disabled:opacity-50"}
-            disabled={!worker || !ready || !!problems.length || pending || uploading || changed || s.paused}
+            disabled={!worker || !ready || !!immediateWarning || !!problems.length || pending || uploading || changed || s.paused}
             onClick={() => submit("지금 게시")}
           >
             지금 게시
           </button>
           <button
             className={primaryButton}
-            disabled={!!problems.length || !date || !time || pending || uploading || changed}
+            disabled={!!warning || !!problems.length || !date || !time || pending || uploading || changed}
             onClick={() => submit("예약")}
           >
             {clash ? "그대로 예약하기" : post ? "승인하고 예약" : "예약하기"}
@@ -285,7 +305,7 @@ function DraftCard({ p, edit }: { p: Post; edit: () => void }) {
   const { s, now, accounts, previews, feedback, brand } = useSpace();
   const preview = previews.find((v) => v.post === p.id);
   const conflict = s.posts.some((q) => ongoing(q) && sameSlot(q, p));
-  const check = issues(p, s.banned)[0]?.message || (instant(p) <= now ? "게시 시간을 다시 선택해 주세요." : "");
+  const check = promotionIssue(p, now) || issues(p, s.banned)[0]?.message || (instant(p) <= now ? "게시 시간을 다시 선택해 주세요." : "");
   return (
     <article className={panel}>
       <Preview p={p} />
@@ -343,6 +363,7 @@ function DraftCard({ p, edit }: { p: Post; edit: () => void }) {
             ))}
           {p.tone && <p>요청한 느낌 · {p.tone}</p>}
           {check && <p className="text-warn">{check}</p>}
+          {p.event && p.image && <p className={muted}>이미지에 적힌 일정은 자동으로 바뀌지 않습니다. 게시 전에 확인해 주세요.</p>}
           {!accounts.some((a) => a.provider === providerOf(p.channel) && !a.problem) && (
             <p className={muted}>계정을 연결한 뒤 다시 승인하면 게시됩니다.</p>
           )}
@@ -406,14 +427,16 @@ function DraftCard({ p, edit }: { p: Post; edit: () => void }) {
   );
 }
 export function Drafts({ excluded = false }: { excluded?: boolean }) {
-  const { s, ai, view, now } = useSpace();
+  const { s, ai, view, now, brand } = useSpace();
+  const event = projectPromotion(brand, s, dateOf(now));
+  const expired = event?.date && Date.parse(deadline(event) + ":00+09:00") <= now;
   const [editing, setEditing] = useState<string[]>([]);
   const status = excluded ? "제외" : "초안";
   const visible = s.posts
     .filter((p) => editing.includes(p.id) || p.status === status)
     .sort((a, b) => instant(a) - instant(b));
   const rows = visible.filter((p) => p.status === status);
-  const week = rows.filter((p) => instant(p) > now && instant(p) < now + 7 * 86400000 && !issues(p, s.banned).length);
+  const week = rows.filter((p) => instant(p) > now && instant(p) < now + 7 * 86400000 && !promotionIssue(p, now) && !issues(p, s.banned).length);
   const total = planOf(s.cadence).total;
   const H = view === "home" ? "h2" : "h1";
   return (
@@ -423,7 +446,7 @@ export function Drafts({ excluded = false }: { excluded?: boolean }) {
           {excluded ? "제외한 콘텐츠" : "초안 검토"} {rows.length}개
         </H>
         {!excluded && (
-          <Action primary op="일주일 초안" disabled={!total}>
+          <Action primary op="일주일 초안" disabled={!total || !!expired || (!!event && !event.date)}>
             일주일 치 만들기
           </Action>
         )}
@@ -431,14 +454,24 @@ export function Drafts({ excluded = false }: { excluded?: boolean }) {
       {!excluded && (
         <>
           <p className={muted}>
-            매주 {s.cadence.draftDay}요일 · 초안 {total}개 ·{" "}
+            매주 {s.cadence.draftDay}요일 · 주간 목표 {total}개 ·{" "}
             <Link href="?view=settings#cadence" className="underline">
               게시 주기 변경
             </Link>
-            {!ai && " · 입력한 내용으로 만든 초안"}
+            {!event && !ai && " · 입력한 내용으로 만든 초안"}
           </p>
-          {!ai && <p className={muted}>입력한 소재가 부족하면 만들 수 있는 초안만 준비합니다.</p>}
-          {!s.notes.length && (
+          {event ? (
+            <div className="space-y-1 rounded-lg border border-line p-3 text-sm">
+              <p className="font-semibold text-ink">{!event.date ? "행사 날짜를 하나만 적어 주세요."
+                : expired ? "모집 기간이 지났습니다." : "모집 글 게시 · " + eventLabel(event) + " (한국 시간)"}</p>
+              <p>{!event.date || expired
+                ? "서비스 설명에 행사 날짜와 시작 시간을 적어 주세요. 날짜가 여러 개라면 소재함에 행사별로 나눠 적어 주세요."
+                : "행사 전 일정에 맞춰 초안을 만듭니다. 참여 조건은 원문에서 가져오고, 글마다 승인 후 게시합니다."}</p>
+              {brand.owner ? <Link className="text-focus underline" href="?view=settings#description">행사 정보 수정</Link>
+                : <p className={muted}>일정 변경은 프로젝트 소유자에게 요청해 주세요.</p>}
+            </div>
+          ) : !ai && <p className={muted}>AI 연결 전에는 짧은 소개를 한 글로 묶습니다. 여러 글이 필요하면 소재를 추가해 주세요.</p>}
+          {!event && !s.notes.length && (
             <p className="rounded-lg border border-line px-3 py-3">
               겪은 일이나 사용자 반응을{" "}
               <Link href="?view=materials" className="text-focus underline">

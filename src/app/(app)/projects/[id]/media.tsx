@@ -81,6 +81,7 @@ export function Media({
   const { brand, s } = useSpace();
   const [status, set] = useState("");
   const [card, show] = useState(false);
+  const [headline, setHeadline] = useState("");
   const [active, setActive] = useState<AbortController>();
   useEffect(() => () => active?.abort(), [active]);
   async function upload(files: File[], color?: string) {
@@ -96,7 +97,7 @@ export function Media({
     try {
       const urls: string[] = [];
       for (const file of files.length ? files : [undefined]) {
-        const body = await jpeg(file, text, color);
+        const body = await jpeg(file, headline, color);
         const res = await fetch("/media/" + brand.id, { method: "POST", body, signal: controller.signal });
         if (!res.ok) throw Error();
         const { url } = await res.json();
@@ -144,24 +145,39 @@ export function Media({
             <button
               type="button"
               className={quietButton + " gap-2 disabled:opacity-50"}
-              disabled={!text.trim()}
-              onClick={() => show(!card)}
+              aria-expanded={card}
+              onClick={() => {
+                if (!card) setHeadline(text.trim().split("\n")[0].slice(0, 72));
+                show(!card);
+              }}
             >
               <LayoutTemplate size={15} />
               카드 이미지 만들기
             </button>
           )}
-          {card &&
-            ["다크", "라이트", "컬러"].map((look, i) => (
-              <button
-                key={look}
-                type="button"
-                className={quietButton}
-                onClick={() => upload([], ["#15161a", "#fafafa", s.brandColor ?? "#5e6ad2"][i])}
-              >
-                {look}
-              </button>
-            ))}
+          {card && (
+            <div className="w-full space-y-2">
+              <label className="block text-sm">
+                카드 문구
+                <input className={field + " mt-1"} value={headline} maxLength={72}
+                  onChange={(e) => setHeadline(e.target.value)} placeholder="카드에 넣을 문구를 적어 주세요" />
+              </label>
+              <p className={muted}>본문은 그대로 둡니다. 배경을 고르면 카드 한 장이 추가됩니다.</p>
+              <div className={row}>
+                {["다크", "라이트", "컬러"].map((look, i) => (
+                  <button
+                    key={look}
+                    disabled={!headline.trim()}
+                    type="button"
+                    className={quietButton}
+                    onClick={() => upload([], ["#15161a", "#fafafa", s.brandColor ?? "#5e6ad2"][i])}
+                  >
+                    {look}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </fieldset>
       )}
       {status && <p role="status">{status}</p>}

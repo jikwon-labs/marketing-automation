@@ -15,7 +15,7 @@ export type Access = Brand & { owner: boolean };
 export async function access(sql: Tx, id: string, user: string, lock = false) {
   const [b] = await sql<
     Access[]
-  >`select b.id,b.name,b.features,b.mood,b.link_url,a.owner from public.brand b join private.access a on a.brand=b.id where b.id=${id} and a.person=${user} ${lock ? sql`for update of b` : sql``}`;
+  >`select b.id,b.name,b.features,b.mood,b.link_url,(b.created_at at time zone 'Asia/Seoul')::date::text as "createdDate",a.owner from public.brand b join private.access a on a.brand=b.id where b.id=${id} and a.person=${user} ${lock ? sql`for update of b` : sql``}`;
   return b;
 }
 export async function studio(sql: Tx, id: string) {

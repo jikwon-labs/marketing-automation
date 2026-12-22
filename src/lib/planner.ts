@@ -12,7 +12,8 @@ import {
   dateOf,
   day,
 } from "./studio";
-import { sameSlot, type Slot } from "./slot";
+import { beforeEvent, eventCopy, eventLabel, noteAnchor, projectPromotion, promotion } from "./promotion";
+import { nextFreeTime, sameSlot, type Slot } from "./slot";
 
 import { claude } from "./claude";
 export { ensure, InputError } from "./input";
@@ -84,12 +85,11 @@ function sourceText(source: string, omitted: Set<string>, limit: number, short: 
   const whole = source.trim();
   const sentences = whole.split(/(?<=[.!?。！？])\s+|\n+/).map((text) => text.trim()).filter(Boolean);
   const used = (text: string) => [...omitted].some((previous) => previous.includes(text));
-  const unused = sentences.filter((text) => text.length <= limit && !used(text));
-  const candidates = preferWhole && whole.length <= limit && unused.length === sentences.length && !used(whole)
-    ? [...new Set([whole, ...unused])]
-    : unused;
-  if (short) candidates.sort((a, b) => a.length - b.length);
-  return candidates[0] ?? "";
+  if (preferWhole || sentences.length <= 4 || /신청|모집|모임|참여|행사|참가비/.test(whole))
+    return whole.length <= limit && !used(whole) ? whole : "";
+  const unused = sentences.filter((text) => /[.!?。！？]$/.test(text) && text.length <= limit && !used(text));
+  if (short) unused.sort((a, b) => a.length - b.length);
+  return unused[0] ?? "";
 }
 
 function compose(
@@ -116,16 +116,21 @@ function compose(
   const omitted = new Set(s.posts.flatMap((p) => [p.text, ...p.history]));
   const short = /짧|간단|간결/.test(tone);
   const limit = slot.channel === "스레드" ? 450 : 1200;
-  const text = sourceText(source, omitted, limit, short, Boolean(material));
+  const event = old?.event ?? (material ? promotion(source, noteAnchor(material))
+    : old ? promotion(source, old.date) : projectPromotion(b, s, dateOf()));
+  const text = event ? eventCopy(source, slot.channel, omitted, tone, !!old)
+    : sourceText(source, omitted, limit, short, Boolean(material));
   return {
     ...slot,
     id: crypto.randomUUID(),
     status: "초안",
     author,
-    kind,
+    kind: event ? "행사 안내" : kind,
     source,
+    event,
+    noteId: material?.id ?? old?.noteId,
     tone,
-    why,
+    why: event ? eventLabel(event) + " 게시 · 원문의 일정과 참여 조건을 함께 담았습니다." : why,
     text,
     history: [],
     revision: 0,
@@ -136,9 +141,12 @@ function compose(
     ai: old?.ai ?? false,
   };
 }
-async function enhance(b: Brand, s: Studio, posts: Post[]) {
+async function enhance(b: Brand, s: Studio, batch: Post[]) {
+  // 날짜와 신청 조건이 있는 글은 원문을 그대로 조합해 모델이 숫자를 바꾸지 않게 한다.
+  const posts = batch.filter((p) => !p.event);
+  if (!posts.length) return;
   const raw = await claude(
-    "각 항목의 순서와 개수를 유지해 게시글 본문 문자열 JSON 배열만 반환합니다. 스레드는 450자 안쪽 대화체로, 인스타그램은 별도 구성과 해시태그로 작성합니다. source의 사실만 사용하고 다른 글과 같은 이야기를 반복하지 않습니다. tone의 수정 요청과 사용자가 선호하는 문체를 따릅니다. 기능이나 실제 사례를 바로 소개하고, 범용 도입문이나 근거 없는 질문, 인위적인 감탄사로 글을 채우지 않습니다.",
+    "각 항목의 순서와 개수를 유지해 게시글 본문 문자열 JSON 배열만 반환합니다. 스레드는 450자 안쪽 대화체로, 인스타그램은 별도 구성과 해시태그로 작성합니다. 각 글은 다른 글을 읽지 않아도 주제와 행동 방법을 알 수 있게 완결합니다. 작성자의 홍보 요청을 그대로 인용하지 않습니다. source의 사실만 사용하고 다른 글과 같은 이야기를 반복하지 않습니다. tone의 수정 요청과 사용자가 선호하는 문체를 따릅니다. 기능이나 실제 사례를 바로 소개하고, 범용 도입문이나 근거 없는 질문, 인위적인 감탄사로 글을 채우지 않습니다.",
     {
       ...summaries(s, b),
       items: posts.map(({ kind, source, channel, tone, history }) => ({ kind: kindLabel(kind), source, channel, tone, history })),
@@ -159,16 +167,16 @@ export async function generate(
   options: { material?: Note; original?: Post; channel?: Slot["channel"]; from?: string; days?: number } = {},
 ) {
   const { material, original, channel = "스레드", from = addDays(dateOf(), 1), days } = options;
+  const projectEvent = projectPromotion(b, s, dateOf());
   const targets =
     material || original
       ? [{ channel: original?.channel ?? channel, date: from, time: "10:00" }]
       : slots(s, from, days).filter((x) => !s.posts.some((p) => p.status !== "제외" && sameSlot(p, x)));
   const batch: Post[] = [];
   const materials = s.notes.filter((n) => n.kind !== "스레드 레퍼런스");
-  for (const slot of targets) {
-    const i = batch.length;
+  for (const [i, slot] of targets.entries()) {
     const item =
-      material ?? (!original && i % 5 === 1 ? materials[Math.floor(i / 5) % Math.max(materials.length, 1)] : undefined);
+      material ?? (!original && !projectEvent && i % 5 === 1 ? materials[Math.floor(i / 5) % Math.max(materials.length, 1)] : undefined);
     const p = compose(
       b,
       { ...s, posts: [...batch, ...s.posts] },
@@ -180,6 +188,15 @@ export async function generate(
       original?.reason,
       targets.length - Math.round(targets.length * 0.3),
     );
+    if (material || original) {
+      const taken = s.posts.filter((q) => q.status !== "제외");
+      if (taken.some((q) => sameSlot(q, p))) {
+        const free = nextFreeTime(p, taken);
+        if (!free) continue;
+        p.time = free;
+      }
+    }
+    if (p.event && (!beforeEvent(p, p.event) || !p.text)) continue;
     batch.push(p);
   }
   for (let i = 0; i < batch.length; i += 6) await enhance(b, s, batch.slice(i, i + 6));
@@ -201,7 +218,9 @@ export async function remake(b: Brand, s: Studio, posts: Post[], tone: string) {
     ensure(p.status === "초안" && p.revision < 10, "초안마다 최대 10회까지 다시 만들 수 있습니다.");
     const { channel, date, time } = p;
     const next = compose(b, { ...s, posts: [...s.posts, ...drafts] }, { channel, date, time }, p.author, 0, undefined, p, tone);
-    drafts.push({ ...p, text: next.text, history: [...p.history, p.text], tone, revision: p.revision + 1 });
+    ensure(!next.event || beforeEvent(p, next.event), "행사 전으로 게시 시간을 먼저 바꿔 주세요.");
+    drafts.push({ ...p, event: next.event, eventReview: false, text: next.text,
+      why: next.why, history: [...p.history, p.text], tone, revision: p.revision + 1 });
   }
   for (let i = 0; i < drafts.length; i += 6) await enhance(b, s, drafts.slice(i, i + 6));
   ensure(

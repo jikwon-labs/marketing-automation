@@ -23,6 +23,7 @@ import {
 import { ensure, InputError, note, report } from "@/lib/planner";
 import { generationActions, runGeneration } from "@/lib/generation";
 import { WEEKDAYS } from "@/lib/cadence";
+import { changeEventSource, matchesEvent, promotionIssue } from "@/lib/promotion";
 import { sameSlot } from "@/lib/slot";
 import { parseProject } from "@/lib/project-input";
 
@@ -151,8 +152,18 @@ export async function change(id: string, version: number, op: string, form: Form
       const destinations = await sql<
         { provider: string; remote: string; problem: string | null }[]
       >`select provider,remote,problem from private.connection where brand=${id}`;
+      function updateEvent(previous: string, updated: string, noteId?: string) {
+        if (previous === updated) return;
+        const count = changeEventSource(s, previous, updated, dateOf(), noteId);
+        if (count) {
+          message = "일정이 바뀌어 관련 글 " + count + "개를 다시 확인해야 합니다. 예약한 글은 초안으로 돌렸습니다.";
+          notify(s, "초안", message, "drafts");
+        }
+      }
       function schedule(p: Post, allow = false, now = false) {
         const account = destinations.find((a) => a.provider === providerOf(p.channel) && !a.problem);
+        const warning = promotionIssue(p, Date.now(), now);
+        ensure(!warning, warning);
         ensure(!issues(p, s.banned).length, issues(p, s.banned)[0]?.message);
         ensure(now || instant(p) > Date.now(), "지금보다 늦은 시간을 선택해 주세요.");
         ensure(
@@ -206,6 +217,7 @@ export async function change(id: string, version: number, op: string, form: Form
               ),
             );
         }
+        if (p.eventReview && c.text !== p.text && (!p.event || matchesEvent(c.text, p.event))) p.eventReview = false;
         Object.assign(p, c, { images: c.images, video: c.video, thread: c.thread });
         clearDelivery(p);
         if (op === "초안 저장") {
@@ -382,6 +394,7 @@ export async function change(id: string, version: number, op: string, form: Form
             await verifyImage(sql, id, img);
             const list = op === "소재 저장" ? s.notes : op === "전략 채택" ? s.strategies : s.memory;
             const existing = list.find((n) => n.id === key);
+            if (existing && op === "소재 저장") updateEvent(existing.text, text, existing.id);
             if (existing)
               Object.assign(existing, { kind, text, image: img, reason, editor: user, updated: new Date().toISOString() });
             else list.unshift(note(user, kind, text, reason, img));
@@ -411,6 +424,10 @@ export async function change(id: string, version: number, op: string, form: Form
             const input = parseProject(form);
             ensure(input.ok, "프로젝트 이름과 설명을 확인해 주세요.");
             const { name, features, mood, link } = input.data;
+            if (features !== b.features) {
+              updateEvent(b.features, features);
+              s.featuresDate = dateOf();
+            }
             s.banned = get("banned", 500);
             s.logo = image.parse(get("logo"));
             await verifyImage(sql, id, s.logo);

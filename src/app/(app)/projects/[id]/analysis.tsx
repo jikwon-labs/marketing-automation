@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { checkConnection } from "./health-action";
 import { useState, useTransition } from "react";
 import { LineChart } from "@/app/ui/line-chart";
@@ -14,6 +15,7 @@ export function Connect({ provider }: { provider: Provider }) {
   const { accounts, brand, available, version } = useSpace();
   const [pending, start] = useTransition();
   const [report, setReport] = useState<{ key: string; text: string }>();
+  const prefix = provider === "threads" || provider === "instagram" ? provider.toUpperCase() : "GOOGLE";
   const canCheck = brand.owner && available.includes(provider) && (provider === "threads" || provider === "instagram");
   const a = accounts.find((a) => a.provider === provider);
   const key = [brand.id, provider, a?.remote, a?.expires].join("/");
@@ -29,7 +31,7 @@ export function Connect({ provider }: { provider: Provider }) {
               {a ? "다시 연결" : "연결하기"}
             </a>
           ) : (
-            <span className={muted}>OAuth 설정 필요</span>
+            <span className={muted}>서버 설정 대기 중</span>
           ))}
         {a && canCheck && (
           <button
@@ -46,6 +48,19 @@ export function Connect({ provider }: { provider: Provider }) {
         )}
         {a && brand.owner && <Action op="연결 해제" data={{ provider }} />}
       </div>
+      {!brand.owner && !a && <p className={muted}>계정 연결은 프로젝트 소유자에게 요청해 주세요.</p>}
+      {brand.owner && !available.includes(provider) && (
+        <div className="space-y-2 text-sm">
+          <p>서버 관리자에게 {names[provider]} 연결 설정을 요청해 주세요. 설정이 끝나면 이 화면을 새로고침하고 ‘연결하기’를 누르세요.</p>
+          <details className={muted}>
+            <summary className="cursor-pointer">관리자용 설정 항목</summary>
+            <p className="mt-1 break-words">서버에서 APP_URL, TOKEN_KEY, {prefix}_CLIENT_ID, {prefix}_CLIENT_SECRET을 확인해 주세요. 비밀 값은 이 화면에 입력하지 마세요.</p>
+          </details>
+          {(provider === "threads" || provider === "instagram") && (
+            <p>연결 전에도 초안을 쓸 수 있습니다. 연결 후에는 <Link href="?view=calendar" className="text-focus underline">캘린더</Link>에서 저장해 둔 일정을 다시 승인해 주세요.</p>
+          )}
+        </div>
+      )}
       {a && (
         <>
           {canCheck && (
@@ -139,7 +154,7 @@ export function ProviderPage({ provider: v }: { provider: Provider }) {
       )}
       {social && connected && brand.owner && (
         <div className={panel}>
-          <p>자동 게시를 켜면 매주 자동으로 만든 초안 중 검사를 통과한 글을 바로 예약합니다. 따로 승인할 필요가 없습니다.</p>
+          <p>자동 게시를 켜면 매주 만든 초안 중 검사를 통과한 글을 바로 예약합니다. 날짜가 있는 행사 안내는 직접 승인해 주세요.</p>
           <Action op="자동 발행" data={{ provider: v }}>
             {s.auto[v] ? "자동 게시 끄기" : "자동 게시 켜기"}
           </Action>

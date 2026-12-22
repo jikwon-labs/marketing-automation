@@ -3,6 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { CadenceFields } from "@/app/ui/cadence";
 import { quietButton } from "@/app/styles";
+import { promotion } from "@/lib/promotion";
 import { MOODS } from "@/lib/project-input";
 import { cadenceSource, projectSource, channels, stamp, topics, kindLabel, postStatusLabel, type Note } from "@/lib/studio";
 import { RevenuePanel, LinkRevenue } from "./revenue-panel";
@@ -15,7 +16,7 @@ function NoteEditor({ memory, item, done }: { memory: boolean; item?: Note; done
   const [uploading, setUploading] = useState(false);
   const groups = memory
     ? ["말투", "주제", "표현", "자주 묻는 질문"]
-    : ["새 기능 출시", "개발 비하인드", "사용자 피드백", "목표 달성", "참고 자료"];
+    : ["새 기능 출시", "개발 비하인드", "사용자 피드백", "목표 달성", "행사 안내", "참고 자료"];
   return (
     <Form
       op={memory ? "메모리 저장" : "소재 저장"}
@@ -45,6 +46,7 @@ function NoteEditor({ memory, item, done }: { memory: boolean; item?: Note; done
         maxLength={2000}
         required
       />
+      {!memory && item && promotion(item.text, item.at) && <p className={muted}>일정을 바꾸면 이 소재로 예약한 글은 초안으로 돌아갑니다. 본문과 이미지를 다시 확인해 주세요.</p>}
       {memory ? (
         <input name="reason" defaultValue={item?.reason} placeholder="이유 또는 근거 (선택)" className={field} />
       ) : (
@@ -236,8 +238,9 @@ export function Config() {
             </label>
             <label className="block">
               서비스 설명
-              <textarea className={field} rows={4} name="features" maxLength={2000} required defaultValue={b.features} />
+              <textarea id="description" className={field + " scroll-mt-24"} rows={4} name="features" maxLength={2000} required defaultValue={b.features} />
             </label>
+            <p className={muted}>행사 안내는 날짜와 시작 시간을 하나만 적어 주세요. 예를 들어 2027년 1월 9일 오후 4시로 적으면 그 전에만 모집 글을 잡습니다. 일정을 바꾸면 관련 예약이 초안으로 돌아갑니다.</p>
             <label className="block">
               말투
               <select className={field} name="mood" defaultValue={b.mood ?? ""}>

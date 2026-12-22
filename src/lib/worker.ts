@@ -16,6 +16,7 @@ import {
   weekday,
   addDays,
 } from "./studio";
+import { promotionIssue } from "./promotion";
 import { generate, note, observation, report } from "./planner";
 import { WEEKDAYS } from "./cadence";
 import { syncAds } from "./ads-worker";
@@ -71,7 +72,7 @@ async function claim(id: string) {
     const [account] = await sql<
       Connection[]
     >`select * from private.connection where brand=${id} and provider=${providerOf(p.channel)} and remote=${p.account!} and problem is null`;
-    const error = issues(p, s.banned)[0]?.message;
+    const error = promotionIssue(p, now) || issues(p, s.banned)[0]?.message;
     if (!account || error) {
       p.status = "실패";
       p.error = error ?? "계정 재연결 필요";
@@ -93,7 +94,10 @@ async function deliver(id: string) {
   if (!job) return false;
   const { account, p } = job;
   const result = await tokenFor(account).then(
-    (token) => publish(account, token, p),
+    (token): ReturnType<typeof publish> => {
+      const error = promotionIssue(p, Date.now());
+      return error ? Promise.resolve({ status: "실패", error }) : publish(account, token, p);
+    },
     (error: unknown): Awaited<ReturnType<typeof publish>> => ({
       status: "실패",
       error: error instanceof TemporaryTokenError ? "계정 연결을 갱신하는 데 시간이 걸리고 있습니다." : "계정을 다시 연결해 주세요.",
@@ -340,7 +344,7 @@ async function plan(b: Brand, s: Studio, accounts: Connection[], now: number) {
       for (const p of made) {
         const provider = providerOf(p.channel);
         const account = accounts.find((a) => a.provider === provider && !a.problem);
-        if (account && s.auto[provider] && !issues(p, s.banned).length) {
+        if (account && s.auto[provider] && !p.event && !issues(p, s.banned).length) {
           p.status = "예약";
           p.account = account.remote;
         }
@@ -350,7 +354,7 @@ async function plan(b: Brand, s: Studio, accounts: Connection[], now: number) {
 }
 async function refresh(id: string) {
   const data = await db().begin(async (sql) => {
-    const [b] = await sql<Brand[]>`select id,name,features,mood,link_url from public.brand where id=${id}`;
+    const [b] = await sql<Brand[]>`select id,name,features,mood,link_url,(created_at at time zone 'Asia/Seoul')::date::text as "createdDate" from public.brand where id=${id}`;
     const accounts = await sql<Connection[]>`select * from private.connection where brand=${id}`;
     return { b, accounts, ...(await studio(sql, id)) };
   });

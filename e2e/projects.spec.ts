@@ -469,3 +469,61 @@ if (process.env.E2E_VIDEO_FILE) {
     expect((await request.get(url + "/media/video")).status()).toBe(404);
   });
 }
+
+test("서점 모임을 알리고 시간 변경 뒤 관련 글을 다시 검토한다", async ({ page }) => {
+  test.setTimeout(90000);
+  await login(page);
+  const event = new Date(Date.now() + (7 * 24 + 9) * 3600000).toISOString().slice(0, 10);
+  const intro = "저녁책방입니다. " + event + " 오후 4시 묵독 모임을 알리고 싶어요. 책 한 권을 가져오세요. 6명까지 무료입니다. 댓글로 신청해 주세요.";
+  const button = (name: string) => page.getByRole("button", { name, exact: true }).first();
+  await page.getByLabel("프로젝트 이름").fill("저녁책방");
+  await page.getByLabel("서비스 설명").fill(intro);
+  await button("프로젝트 만들기").click();
+  await expect(page.getByRole("heading", { name: "저녁책방" })).toBeVisible();
+  const root = page.url();
+  await button("건너뛰기").click();
+  await expect(page.getByText(/서버 관리자에게 스레드/)).toBeVisible();
+  await button("다음").click();
+  await button("첫 초안 만들기").click();
+  await expect(page.getByText("모집 글 게시 · " + event + " 16:00 전까지 (한국 시간)")).toBeVisible();
+  const drafts = page.getByRole("article");
+  await expect(drafts).toHaveCount(3);
+  for (const card of await drafts.all()) {
+    const body = card.locator("p.whitespace-pre-wrap").first();
+    await expect(body).toContainText("오후 4시 묵독 모임");
+    await expect(body).toContainText("6명까지 무료");
+    await expect(body).toContainText("댓글로 신청");
+    await expect(body).not.toContainText("알리고 싶어요");
+  }
+  await page.screenshot({ path: test.info().outputPath("bookstore.png"), fullPage: true });
+  await drafts.filter({ hasText: "인스타그램" }).first().getByRole("button", { name: "직접 수정" }).click();
+  const body = page.getByLabel("콘텐츠 내용");
+  const original = await body.inputValue();
+  await button("카드 이미지 만들기").click();
+  await page.getByLabel("카드 문구").fill("저녁책방에서 함께 읽어요");
+  await button("컬러").click();
+  await expect(page.getByRole("img", { name: "첨부 이미지" })).toBeVisible();
+  await expect(body).toHaveValue(original);
+  await page.getByLabel("게시 날짜", { exact: true }).fill(event);
+  await page.getByLabel("게시 시간", { exact: true }).fill("16:00");
+  await expect(page.getByRole("alert").filter({ hasText: "16:00 전까지" })).toBeVisible();
+  await page.getByLabel("게시 시간", { exact: true }).fill("10:00");
+  await button("초안 저장").click();
+  await expect(body).toHaveCount(0);
+  await drafts.filter({ hasText: "스레드" }).first().getByRole("button", { name: "승인하고 예약" }).click();
+  await expect(page.getByRole("heading", { name: "예약된 콘텐츠 1개" })).toBeVisible();
+  await page.goto(root + "?view=drafts");
+  await page.getByRole("link", { name: "행사 정보 수정" }).click();
+  await page.getByLabel("서비스 설명").fill(intro.replace("4시", "5시"));
+  await button("저장").click();
+  await expect(page.getByText(/관련 글 3개를 다시/).filter({ visible: true })).toBeVisible();
+  await page.goto(root + "?view=calendar");
+  await expect(page.getByRole("heading", { name: "예약된 콘텐츠 0개" })).toBeVisible();
+  await page.goto(root + "?view=drafts");
+  await expect(page.getByText(/원문의 행사 일정이 바뀌었/)).toHaveCount(3);
+  await button("남은 초안 다시 만들기").click();
+  await expect(page.getByText(/원문의 행사 일정이 바뀌었/)).toHaveCount(0);
+  await expect(page.locator("article p.whitespace-pre-wrap").filter({ hasText: "오후 5시 묵독 모임" })).toHaveCount(3);
+  await expect(page.getByRole("img", { name: "첨부 이미지" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
+});

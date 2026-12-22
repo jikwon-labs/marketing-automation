@@ -17,7 +17,7 @@ export function kindLabel(kind: string) {
 }
 export const postStatusLabel = (status: string) => status === "직접 하기" ? "직접 게시" : status;
 
-export type Brand = { id: string; name: string; features: string; mood: string | null; link_url: string | null };
+export type Brand = { createdDate?: string; id: string; name: string; features: string; mood: string | null; link_url: string | null };
 export type Metrics = { views: number; replies: number; likes?: number; shares?: number; at: string };
 export type ThreadOptions = {
   topic?: string;
@@ -39,6 +39,9 @@ export type Content = Slot & {
   ai: boolean;
 };
 export type Post = Content & {
+  event?: import("./promotion").Promotion;
+  eventReview?: boolean;
+  noteId?: string;
   id: string;
   status: "초안" | "제외" | "예약" | "게시 중" | "실패" | "확인 불가" | "게시됨" | "직접 하기";
   author: string;
@@ -85,6 +88,7 @@ export type Note = {
 export type Notice = { id: string; mailEvent?: string; topic: string; text: string; at: string; page: string };
 export const topics = ["초안", "예약", "게시", "성과", "소재", "조언", "계정"];
 export type Studio = {
+  featuresDate?: string;
   ages?: Partial<Record<Provider, { rows: Row[]; reason?: string }>>;
   logo?: string;
   brandColor?: string;
