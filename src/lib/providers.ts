@@ -2,6 +2,7 @@ import "server-only";
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { db } from "./db";
 import { type Provider, type Row, type Post, type Metrics, dateOf, day } from "./studio";
+import { parseAges, type FollowerAges } from "./follower-ages";
 import { publicMedia } from "./media";
 
 export const isGoogle = (p: Provider) => p === "ga4" || p === "gsc";
@@ -267,7 +268,18 @@ export async function metrics(a: Connection, token: string, id: string): Promise
   if (typeof views !== "number" || typeof replies !== "number") return;
   return { views, replies, likes: read(data, "likes"), shares: read(data, "shares"), at: new Date().toISOString() };
 }
-export async function social(a: Connection, token: string) {
+async function followerAges(url: string, token: string, threads: boolean, count?: number): Promise<FollowerAges> {
+  if (count != null && count < 100)
+    return { rows: [], reason: "팔로워가 100명 이상일 때 연령대를 볼 수 있습니다." };
+  const params: Record<string, string> = { metric: "follower_demographics", breakdown: "age" };
+  if (!threads) Object.assign(params, { period: "lifetime", metric_type: "total_value", timeframe: "this_month" });
+  try {
+    return parseAges(await get(url, token, params));
+  } catch {
+    return { rows: [], reason: "연령대를 가져오지 못했습니다. 연결을 점검하거나 다음 수집을 기다려 주세요." };
+  }
+}
+export async function social(a: Connection, token: string, onAges?: (ages: FollowerAges) => void) {
   const t = a.provider === "threads";
   const root = config(a.provider).api + "/" + a.remote;
   const rows: Row[] = [];
@@ -280,8 +292,9 @@ export async function social(a: Connection, token: string) {
     const account = await get(root, token, { fields: "followers_count" });
     if (typeof account.followers_count === "number") rows.push({ label: "팔로워", value: account.followers_count });
   }
+  const insights = root + (t ? "/threads_insights" : "/insights");
   const response = await get(
-    root + (t ? "/threads_insights" : "/insights"),
+    insights,
     token,
     t
       ? { metric: "followers_count,views,likes,replies,reposts,quotes" }
@@ -301,6 +314,7 @@ export async function social(a: Connection, token: string) {
     const value = read(response.data, key);
     if (typeof value === "number") rows.push({ label, value });
   }
+  onAges?.(await followerAges(insights, token, t, rows.find((r) => r.label === "팔로워")?.value));
   return rows;
 }
 function googlePost(url: string, access: string, data: unknown) {

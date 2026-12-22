@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { checkConnection } from "./health-action";
+import { useState, useTransition } from "react";
 import { LineChart } from "@/app/ui/line-chart";
 import { Segment } from "@/app/ui/segment";
 import { ChannelName } from "@/app/ui/channel";
@@ -9,8 +10,12 @@ import { useSpace, Action, Form, panel, title, field, row, muted, sub } from "./
 
 const names = { threads: "스레드", instagram: "인스타그램", ga4: "GA4", gsc: "Search Console" };
 export function Connect({ provider }: { provider: Provider }) {
-  const { accounts, brand, available } = useSpace();
+  const { accounts, brand, available, version } = useSpace();
+  const [pending, start] = useTransition();
+  const [report, setReport] = useState<{ key: string; text: string }>();
+  const canCheck = brand.owner && available.includes(provider) && (provider === "threads" || provider === "instagram");
   const a = accounts.find((a) => a.provider === provider);
+  const key = [brand.id, provider, a?.remote, a?.expires].join("/");
   return (
     <div className="space-y-2 border-t border-line pt-3">
       <div className={row}>
@@ -25,14 +30,32 @@ export function Connect({ provider }: { provider: Provider }) {
           ) : (
             <span className={muted}>OAuth 설정 필요</span>
           ))}
+        {a && canCheck && (
+          <button
+            type="button"
+            className={quietButton}
+            disabled={pending}
+            onClick={() => start(async () => {
+              const text = await checkConnection(brand.id, version, provider).catch(() => "응답을 받지 못했습니다. 다시 점검해 주세요.");
+              setReport({ key, text });
+            })}
+          >
+            {pending ? "점검 중" : "연결 점검"}
+          </button>
+        )}
         {a && brand.owner && <Action op="연결 해제" data={{ provider }} />}
       </div>
       {a && (
         <>
-          <p className={muted}>
-            토큰 만료 · {stamp(a.expires)}
+          {canCheck && (
+            <p role="status" className="break-all text-sm">
+              {pending ? "계정과 권한을 조회하고 있습니다." : report?.key === key && report.text}
+            </p>
+          )}
+          <p className={muted + " break-all"}>
+            기록된 토큰 만료 · {stamp(a.expires)} (한국 시간)
             <br />
-            권한 · {a.scopes}
+            연결 당시 권한 기록 · {a.scopes}
           </p>
           {a.problem && <p className="text-danger">{a.problem}</p>}
         </>
@@ -66,6 +89,7 @@ export function ProviderPage({ provider: v }: { provider: Provider }) {
   const { brand, s, accounts } = useSpace();
   const social = v === "threads" || v === "instagram";
   const rows = s.dashboard[v] ?? [];
+  const ages = s.ages?.[v];
   const dates = rows.filter((r) => r.group === "날짜별 방문 / 가입");
   const connected = accounts.some((a) => a.provider === v);
   return (
@@ -173,6 +197,20 @@ export function ProviderPage({ provider: v }: { provider: Provider }) {
           )}
         </section>
       ))}
+      {social && (
+        <section className={panel}>
+          <h2 className={sub}>팔로워 연령대</h2>
+          {connected && ages?.rows.length ? (
+            <Bars rows={ages.rows} />
+          ) : (
+            <p className={muted}>
+              {connected
+                ? ages?.reason ?? "아직 수집한 자료가 없습니다. 팔로워가 100명 이상일 때 제공됩니다."
+                : "계정을 연결하면 팔로워가 100명 이상일 때 연령대를 볼 수 있습니다."}
+            </p>
+          )}
+        </section>
+      )}
       {!!s.audience[v]?.length && (
         <section className={panel}>
           <h2>날짜별 팔로워</h2>
