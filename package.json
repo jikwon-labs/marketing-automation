@@ -10,7 +10,7 @@
     "lint": "eslint",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "db:start": "mkdir -p supabase/.temp && echo v14.18 > supabase/.temp/rest-version && supabase start -x studio,realtime,storage-api,imgproxy,edge-runtime,logflare,vector,postgres-meta",
+    "db:start": "mkdir -p supabase/.temp && echo v14.18 > supabase/.temp/rest-version && supabase start -x studio,realtime,imgproxy,edge-runtime,logflare,vector,postgres-meta",
     "db:stop": "supabase stop",
     "db:test": "supabase test db",
     "db:types": "supabase gen types typescript --local > src/lib/supabase/database.types.ts"

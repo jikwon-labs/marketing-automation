@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { access, db } from "@/lib/db";
+import { jpegSize } from "@/lib/media-format";
 import { signature } from "@/lib/media";
 import { createClient, requireUser } from "@/lib/supabase/server";
 export async function POST(req: Request, { params }: RouteContext<"/media/[id]">) {
@@ -12,13 +13,7 @@ export async function POST(req: Request, { params }: RouteContext<"/media/[id]">
     return new Response(null, { status: 400 });
   const { userId } = await requireUser();
   const bytes = Buffer.from(await req.arrayBuffer());
-  if (
-    bytes.length < 4 ||
-    bytes.length > 4000000 ||
-    bytes.readUInt16BE(0) !== 0xffd8 ||
-    bytes.readUInt16BE(bytes.length - 2) !== 0xffd9
-  )
-    return new Response(null, { status: 400 });
+  if (!jpegSize(bytes)) return new Response(null, { status: 400 });
   return db().begin(async (sql) => {
     if (!(await access(sql, id, userId))) return new Response(null, { status: 403 });
     const [file] = await sql`insert into private.asset(brand,mime,body) values(${id},'image/jpeg',${bytes}) returning id`;

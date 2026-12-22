@@ -104,7 +104,18 @@ async function deliver(id: string) {
     await sql`select 1 from public.brand where id=${id} for update`;
     const { s } = await studio(sql, id);
     const post = s.posts.find((q) => q.id === p.id);
-    if (!post || post.status !== "게시 중") return;
+    if (!post || post.status !== "게시 중" || post.started !== p.started) return;
+    if (result.status === "예약" && result.container) {
+      // 처리가 끝날 때까지 같은 컨테이너만 조회한다. 대기는 실패 횟수에 포함하지 않는다.
+      post.status = "예약";
+      post.container = result.container;
+      post.containerAt ??= Date.now();
+      post.attempts = 0;
+      post.retryAt = Date.now() + 60000;
+      post.error = "동영상을 준비하고 있습니다.";
+      await save(sql, id, s);
+      return;
+    }
     post.status = result.status;
     post.error = result.error;
     if (result.remote) post.remote = result.remote;

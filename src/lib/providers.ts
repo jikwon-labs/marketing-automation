@@ -2,6 +2,9 @@ import "server-only";
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { db } from "./db";
 import { type Provider, type Row, type Post, type Metrics, dateOf, day } from "./studio";
+import { fitsImage } from "./media-format";
+import { checkMedia } from "./post-check";
+import { signedVideo } from "./video";
 import { publicMedia } from "./media";
 
 export const isGoogle = (p: Provider) => p === "ga4" || p === "gsc";
@@ -175,7 +178,8 @@ export async function tokenFor(a: Connection) {
   return t.access;
 }
 type Result = {
-  status: "게시됨" | "실패" | "확인 불가";
+  status: "게시됨" | "실패" | "확인 불가" | "예약";
+  container?: string;
   remote?: string;
   error?: string;
   until?: number;
@@ -205,24 +209,61 @@ export async function publish(a: Connection, access: string, p: Post): Promise<R
     }
   } else form.set("caption", p.text);
   if (p.ai) form.set(threads ? "is_made_with_ai" : "is_ai_generated", "true");
-  if (p.image) {
-    form.set("image_url", publicMedia(p.image));
-    if (p.alt) form.set("alt_text", p.alt);
-  }
+  const create = async (body: URLSearchParams) => {
+    const result = await api(root + (threads ? "/threads" : "/media"), { method: "POST", body, headers });
+    if (typeof result.id !== "string" || !result.id) throw Error();
+    return result.id as string;
+  };
+  const mediaIssue = checkMedia(p)[0];
+  if (mediaIssue) return { status: "실패", error: mediaIssue.message };
+  const images = p.images?.length ? p.images : p.image ? [{ image: p.image, alt: p.alt }] : [];
   let sent = false,
+    creatingVideo = false,
     remote: string | undefined;
   try {
-    const container = await api(root + (threads ? "/threads" : "/media"), { method: "POST", body: form, headers });
-    if (!container.id) throw Error();
+    if (p.video && !p.container) {
+      form.set("media_type", threads ? "VIDEO" : "REELS");
+      try {
+        form.set("video_url", await signedVideo(a.brand, p.video));
+      } catch {
+        return { status: "실패", error: "동영상 파일과 비공개 저장소 설정을 확인해 주세요." };
+      }
+      creatingVideo = true;
+      return { status: "예약", container: await create(form) };
+    }
+    if (p.video && (!p.containerAt || Date.now() - p.containerAt > day))
+      return { status: "실패", error: "동영상 준비 시간이 만료됐습니다. 파일을 확인해 주세요." };
+    for (const { image } of images) {
+      const [asset] = await db()`select body from private.asset where brand=${a.brand} and id=${image.slice(7)}`;
+      if (!asset || !fitsImage(asset.body, p.channel))
+        return { status: "실패", error: "이미지의 형식과 비율을 확인해 주세요. 인스타그램은 4:5부터 1.91:1까지 지원합니다." };
+    }
+    if (images.length > 1) {
+      const children: string[] = [];
+      for (const { image, alt } of images) {
+        const child = new URLSearchParams({ image_url: publicMedia(image), is_carousel_item: "true" });
+        if (threads) child.set("media_type", "IMAGE");
+        if (alt) child.set("alt_text", alt);
+        children.push(await create(child));
+      }
+      form.set("media_type", "CAROUSEL");
+      form.set("children", children.join(","));
+    } else if (p.image) {
+      form.set("image_url", publicMedia(p.image));
+      if (p.alt) form.set("alt_text", p.alt);
+    }
+    const container = p.video && p.container ? p.container : await create(form);
     let ready = false;
     for (let i = 0; i < 8; i++) {
-      const check = await get(graph + "/" + container.id, access, { fields: threads ? "status" : "status_code" });
+      const check = await get(graph + "/" + container, access, { fields: threads ? "status" : "status_code" });
       const status = threads ? check.status : check.status_code;
       if (status === "FINISHED") {
         ready = true;
         break;
       }
+      if (status === "PUBLISHED") return { status: "확인 불가", error: "이미 게시된 글입니다. SNS에서 확인해 주세요." };
       if (status === "ERROR" || status === "EXPIRED") break;
+      if (p.video) return { status: "예약", container };
       await new Promise((resolve) => setTimeout(resolve, 1500));
     }
     if (!ready) return { status: "실패", error: "게시할 내용을 준비하지 못했습니다. 첨부 파일과 형식을 확인해 주세요." };
@@ -230,7 +271,7 @@ export async function publish(a: Connection, access: string, p: Post): Promise<R
     const result = await api(root + (threads ? "/threads_publish" : "/media_publish"), {
       method: "POST",
       headers,
-      body: new URLSearchParams({ creation_id: container.id }),
+      body: new URLSearchParams({ creation_id: container }),
     });
     remote = result.id;
     if (remote && (await get(graph + "/" + remote, access, { fields: "id" })).id === remote)
@@ -241,7 +282,7 @@ export async function publish(a: Connection, access: string, p: Post): Promise<R
     const limited = e instanceof ApiError && (e.status === 429 || [4, 17, 32, 613].includes(e.code ?? 0));
     return {
       remote,
-      retryable: definite && (limited || (!sent && (!(e instanceof ApiError) || e.status >= 500))),
+      retryable: !creatingVideo && definite && (limited || (!sent && (!(e instanceof ApiError) || e.status >= 500))),
       status: definite ? "실패" : "확인 불가",
       error: definite
         ? limited
