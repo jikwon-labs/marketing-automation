@@ -1,4 +1,5 @@
 "use client";
+import { AdsPanel } from "./ads-panel";
 import { quietButton } from "@/app/styles";
 import { Action, Form, panel, title, muted, field, useSpace } from "./shared";
 
@@ -14,9 +15,7 @@ export function Campaigns() {
   return (
     <>
       <h1 className={title}>광고와 협업</h1>
-      <p className={muted}>
-        광고 관리자에서 확인한 지출과 성과를 기록하세요. 예산 경고와 중단 안내는 이 프로젝트에서만 볼 수 있습니다.
-      </p>
+      <AdsPanel />
       {brand.owner && (
         <section className={panel}>
           <Form op="예산 설정" button="상한 저장">
@@ -34,6 +33,8 @@ export function Campaigns() {
           {p.channel} · {p.text.slice(0, 42)} · 답글 {p.snapshot!.replies}개 / 조회 {p.snapshot!.views}회
         </p>
       ))}
+      <h2 className="font-semibold">직접 기록한 광고</h2>
+      <p className={muted}>여기서 바꾼 상태와 수치는 광고 관리자에 반영되지 않습니다.</p>
       {brand.owner && (
         <details className={panel}>
           <summary className="cursor-pointer">광고 계획 추가</summary>
