@@ -57,3 +57,8 @@ begin
     execute format('revoke all on private.%I from public,anon,authenticated', t);
   end loop;
 end $$;
+
+-- 기존 버킷의 공개 여부나 제한은 임의로 바꾸지 않는다.
+insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
+values ('morak-videos','morak-videos',false,50000000,array['video/mp4'])
+on conflict(id) do nothing;
