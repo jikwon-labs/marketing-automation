@@ -367,3 +367,33 @@ test("이미지 업로드가 끝나기 전에는 소재와 프로젝트 로고�
     await expect(page.getByRole("img", { name: "첨부 이미지" }).first()).toBeVisible();
   }
 });
+
+test("여러 이미지의 순서와 설명은 임시저장과 초안 편집 뒤에도 일치한다", async ({ page }) => {
+  await login(page);
+  await addProject(page, "여러 장 시험");
+  const root = page.url();
+  const buffer = await page.screenshot({ clip: { x: 0, y: 0, width: 80, height: 80 } });
+  await page.goto(root + "?view=write");
+  await page.getByLabel("콘텐츠 내용").fill("여러 장을 순서대로 확인합니다.");
+  await page.locator('input[type="file"][accept*="image"]').first().setInputFiles(
+    ["a", "b"].map((name) => ({ name: name + ".png", mimeType: "image/png", buffer })),
+  );
+  const alt = (n: number) => page.getByLabel(n + "번째 이미지 대체 텍스트");
+  await alt(1).fill("처음");
+  await alt(2).fill("다음");
+  await page.getByRole("button", { name: "앞으로", exact: true }).last().click();
+  await expect(alt(1)).toHaveValue("다음");
+  await expect(page.getByText("임시저장됨")).toBeVisible();
+  await page.reload();
+  await expect(alt(2)).toHaveValue("처음");
+  await page.getByRole("button", { name: "초안 저장" }).click();
+  await expect(page).toHaveURL(/view=drafts/);
+  await expect(page.getByRole("img", { name: "다음", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "직접 수정" }).click();
+  await page.getByRole("button", { name: "이미지 삭제" }).first().click();
+  await expect(page.getByLabel("대체 텍스트", { exact: true })).toHaveValue("처음");
+  await page.getByRole("button", { name: "초안 저장" }).click();
+  await expect(page.getByRole("img", { name: "다음", exact: true })).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("img", { name: "처음", exact: true })).toBeVisible();
+});
