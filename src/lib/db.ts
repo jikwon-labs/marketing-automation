@@ -79,6 +79,7 @@ export async function loadSpace(id: string, user: string) {
     const feedback = await sql<
       { post: string; body: string; sentence: number }[]
     >`select p.post,f.body,f.sentence from private.feedback f join private.preview p on f.preview=p.id where p.brand=${id} order by f.created`;
+    const keys = await sql`select 1 from private.revenue_key where brand=${id}`;
     const links = await sql<
       {
         id: string;
@@ -89,11 +90,18 @@ export async function loadSpace(id: string, user: string) {
         visits: number;
         signups: number;
         purchases: number;
+        revenue: { currency: string; sales: string; refunds: string }[];
       }[]
     >`select id,destination,label,listed,clicks,
  (select count(*)::int from private.conversion where link=t.id and kind='visit') visits,
  (select count(*)::int from private.conversion where link=t.id and kind='sign_up') signups,
- (select count(*)::int from private.conversion where link=t.id and kind='purchase') purchases from private.tracking t where brand=${id} order by created desc`;
+ (select count(*)::int from private.conversion where link=t.id and kind='purchase') purchases,
+ coalesce((select jsonb_agg(totals order by currency) from (
+   select currency, coalesce(sum(amount) filter (where kind='purchase'),0)::text sales,
+     coalesce(sum(amount) filter (where kind='refund'),0)::text refunds
+   from private.revenue where brand=t.brand and link=t.id group by currency
+ ) totals), '[]'::jsonb) revenue
+ from private.tracking t where brand=${id} order by created desc`;
     return {
       inbox: [...inbox],
       previews: [...previews],
@@ -108,6 +116,8 @@ export async function loadSpace(id: string, user: string) {
       history: [...history],
       accounts: [...accounts],
       links: [...links],
+      revenueKey: keys.length > 0,
+      revenueReady: /^[a-f0-9]{64}$/i.test(process.env.TOKEN_KEY ?? ""),
       profile: profile ?? null,
       personal: personal ?? null,
     };

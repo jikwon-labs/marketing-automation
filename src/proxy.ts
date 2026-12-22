@@ -4,6 +4,7 @@ import { supabaseEnv } from "@/lib/env";
 
 /** 만료가 가까운 세션을 갱신하고, 로그인하지 않은 요청을 로그인 화면으로 보낸다. */
 export async function proxy(request: NextRequest) {
+  if (request.nextUrl.pathname === "/api/revenue") return NextResponse.next();
   if (/^\/(?:demo|media|profile|r|join|review|track\.js|api\/(?:worker|events|hooks))(?:\/|$)/.test(request.nextUrl.pathname))
     return NextResponse.next();
   const { url, key } = supabaseEnv();

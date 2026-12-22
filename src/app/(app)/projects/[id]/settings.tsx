@@ -5,6 +5,7 @@ import { CadenceFields } from "@/app/ui/cadence";
 import { quietButton } from "@/app/styles";
 import { MOODS } from "@/lib/project-input";
 import { cadenceSource, projectSource, channels, stamp, topics, kindLabel, postStatusLabel, type Note } from "@/lib/studio";
+import { RevenuePanel, LinkRevenue } from "./revenue-panel";
 import { Picture, Media } from "./media";
 import { useSpace, Action, Copy, Form, panel, title, row, field, muted, sub } from "./shared";
 
@@ -357,6 +358,7 @@ export function Links() {
           <code>marketingEvent(&quot;purchase&quot;)</code>를 호출합니다. 같은 탭에서 발생한 가입·결제 이벤트를 집계합니다.
         </p>
       </details>
+      <RevenuePanel />
       <section className={panel}>
         <Form op="링크 추가" button="링크 만들기" reset>
           <input className={field} name="kind" required placeholder="링크 이름" />
@@ -391,12 +393,13 @@ export function Links() {
             {l.label} · 클릭 {l.clicks}회 {l.listed && "· 공개"}
           </h2>
           <p>
-            사이트 코드 · 방문 {l.visits} · 가입 {l.signups} · 결제 {l.purchases}
+            브라우저 집계 · 방문 {l.visits} · 가입 {l.signups} · 결제 {l.purchases}
           </p>
-          <p className={muted}>{l.destination}</p>
+          <LinkRevenue totals={l.revenue} />
+          <p className={muted + " wrap-anywhere"}>{l.destination}</p>
           <div className={row}>
             <Copy path={"/r/" + l.id} />
-            <Action op="링크 삭제" data={{ id: l.id }} />
+            {l.revenue.length ? <span className={muted}>서버 확인 내역이 있어 삭제할 수 없습니다.</span> : <Action op="링크 삭제" data={{ id: l.id }} />}
           </div>
         </article>
       ))}
