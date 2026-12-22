@@ -6,6 +6,7 @@ import { ChannelName } from "@/app/ui/channel";
 import { quietButton } from "@/app/styles";
 import { channels, stamp, breakdown, kindLabel, dateOf, addDays, day, streak, type Provider, type Row } from "@/lib/studio";
 import { useSpace, Action, Form, panel, title, field, row, muted, sub } from "./shared";
+import { StrategyDrafts } from "./strategy-drafts";
 
 const names = { threads: "스레드", instagram: "인스타그램", ga4: "GA4", gsc: "Search Console" };
 export function Connect({ provider }: { provider: Provider }) {
@@ -323,7 +324,7 @@ export function Stats() {
   );
 }
 export function Insight() {
-  const { s, brand: b, ai } = useSpace();
+  const { s, ai } = useSpace();
   return (
     <>
       <h1 className={title}>3일 성과 분석</h1>
@@ -366,40 +367,14 @@ export function Insight() {
         </article>
       ))}
       <h2 className={sub}>다음 달 전략</h2>
-      {["기능 이해", "대화 유도", "사이트 방문"].map((k, i) => (
-        <details className={panel} key={k}>
-          <summary className="cursor-pointer">{k} 중심</summary>
-          <Form op="전략 채택" data={{ kind: k }} button="이 전략으로 설정">
-            <textarea
-              rows={5}
-              name="text"
-              className={field}
-              required
-              defaultValue={
-                b.name +
-                " · " +
-                k +
-                "\n대상 · " +
-                b.features.slice(0, 150) +
-                "\n콘텐츠 유형과 비율 · " +
-                [
-                  "기능 소개 50%, 사용법 질문 30%, 새로운 유형 20%",
-                  "질문 50%, 사용 중 불편 30%, 기능 소개 20%",
-                  "사용 사례 40%, 기능 소개 40%, 질문 20%",
-                ][i] +
-                "\n말투 · " +
-                (b.mood ?? "담백하게")
-              }
-            />
-          </Form>
-        </details>
-      ))}
+      <StrategyDrafts />
       {s.strategies.map((n, i) => (
         <div key={n.id} className={panel}>
           <h2>
             v{s.strategies.length - i} · {stamp(n.at)} {i === 0 && "· 적용 중"}
           </h2>
           <p className="whitespace-pre-line">{n.text}</p>
+          {n.reason && <p className={muted}>근거 · {n.reason}</p>}
         </div>
       ))}
     </>

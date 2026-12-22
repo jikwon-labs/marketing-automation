@@ -15,14 +15,14 @@ export function titles(xml: string): string[] {
     .map((t) => t.slice(0, 240))
     .slice(0, 10);
 }
-export async function readFeed(input: string) {
+export async function readPublicText(input: string, html = false) {
   const url = new URL(input);
   if (url.protocol !== "https:" || url.username || url.password || url.port || isIP(url.hostname) || url.hostname.startsWith("["))
     throw Error();
   const { address } = await lookup(url.hostname, { family: 4 });
   if (ipaddr.parse(address).range() !== "unicast") throw Error();
   // 검사한 주소에 직접 연결한다. 리디렉션을 따라가지 않는다.
-  const xml = await new Promise<string>((resolve, reject) => {
+  return new Promise<string>((resolve, reject) => {
     const request = get(
       url,
       {
@@ -32,7 +32,7 @@ export async function readFeed(input: string) {
         signal: AbortSignal.timeout(7000),
       },
       (res) => {
-        if (res.statusCode !== 200) {
+        if (res.statusCode !== 200 || (html && !/^text\/html(?:;|$)/i.test(res.headers["content-type"] ?? ""))) {
           res.destroy();
           reject(Error());
           return;
@@ -41,7 +41,10 @@ export async function readFeed(input: string) {
         res.setEncoding("utf8");
         res.on("data", (chunk) => {
           body += chunk;
-          if (body.length > 1000000) request.destroy(Error());
+          if (body.length > 1000000) {
+            reject(Error());
+            request.destroy();
+          }
         });
         res.on("end", () => resolve(body));
         res.on("error", reject);
@@ -49,5 +52,7 @@ export async function readFeed(input: string) {
     );
     request.on("error", reject);
   });
-  return titles(xml);
+}
+export async function readFeed(input: string) {
+  return titles(await readPublicText(input));
 }
