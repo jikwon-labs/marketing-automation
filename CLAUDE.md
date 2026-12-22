@@ -11,6 +11,18 @@
 - 커밋 메시지: `feat:` `fix:` `perf:` `chore:` `docs:` 머리말 뒤에 한국어 쉬운 말.
 - 커밋·push 는 사용자가 요청했을 때만 한다.
 
+## 작업 위치
+
+- 파일을 고치는 작업은 `.claude/worktrees/<이름>` 워크트리에서 한다. 메인 폴더에서는 읽기만 한다.
+- 만들기: `git fetch origin && git worktree add --no-track -b <브랜치> .claude/worktrees/<이름> origin/main`. 아직 머지되지 않은 브랜치에 이어지는 작업이면 그 브랜치를 기준으로 판다.
+- PR 을 만들지 않는다. 사용자가 커밋을 요청하면 워크트리에서 커밋하고 바로 `main` 에 올린다: `git fetch origin && git rebase origin/main && git push origin HEAD:main`. 거절되면 강제로 밀지 말고 다시 fetch, rebase 한다. 충돌이 나면 사용자에게 알린다.
+- 메인 폴더나 다른 워크트리의 커밋 안 된 변경은 옮기거나 지우지 않는다. 필요하면 사용자에게 묻는다.
+
+## 하네스
+
+- 문서를 고치면 `.claude/hooks/check_docs.py` 가 이모지, 없는 파일 링크, 없는 결정 번호, 플레이북 형식을 검사한다. 직접 돌릴 때는 `python3 .claude/hooks/check_docs.py --all`.
+- 결정을 적을 때는 `/decide`, Meta API 사실을 확인할 때는 `/meta-check` 를 쓴다.
+
 ## 제품 원칙 (요약, 자세한 건 docs/product/overview.md)
 
 - 게시 기본값은 수동 승인이다. 자동 발행은 계정별로 사람이 켠다.
