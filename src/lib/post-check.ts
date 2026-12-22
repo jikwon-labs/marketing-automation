@@ -53,3 +53,23 @@ export function checkPost(channel: Channel, text: string, hasImage: boolean): Po
   }
   return issues;
 }
+
+// 두 채널과 로컬 저장소에 공통으로 맞춘 업로드 범위다.
+export const maxImages = 20;
+export const maxVideoBytes = 50_000_000;
+export const fitsVideo = (bytes: number, seconds: number) =>
+  bytes > 0 && bytes <= maxVideoBytes && seconds >= 3 && seconds <= 300;
+
+export function checkMedia(media: {
+  image: string;
+  images?: { image: string; alt: string }[];
+  video?: string;
+  alt: string;
+}): PostIssue[] {
+  const { image, images, video, alt } = media;
+  if (video && (image || images?.length)) return [{ message: "동영상과 이미지는 따로 게시해 주세요." }];
+  if (images && images.length > maxImages) return [{ message: "이미지는 20장까지 올릴 수 있습니다." }];
+  if (images?.length && (images[0].image !== image || images[0].alt !== alt))
+    return [{ message: "첫 이미지와 대체 텍스트를 다시 확인해 주세요." }];
+  return [];
+}

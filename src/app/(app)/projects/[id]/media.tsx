@@ -3,7 +3,9 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import { ImagePlus, LayoutTemplate } from "lucide-react";
 import { quietButton } from "@/app/styles";
-import { useSpace, row } from "./shared";
+import { maxImages, maxVideoBytes } from "@/lib/post-check";
+import type { Content } from "@/lib/studio";
+import { useSpace, row, field, muted } from "./shared";
 
 async function jpeg(file?: File, headline = "", color = "") {
   const canvas = document.createElement("canvas");
@@ -68,10 +70,12 @@ export function Media({
   text,
   onChange,
   onBusy,
+  batch,
 }: {
+  batch?: { remaining: number; append: (images: string[]) => void };
   image: string;
   text?: string;
-  onChange: (value: string) => void;
+  onChange?: (value: string) => void;
   onBusy?: (busy: boolean) => void;
 }) {
   const { brand, s } = useSpace();
@@ -79,19 +83,28 @@ export function Media({
   const [card, show] = useState(false);
   const [active, setActive] = useState<AbortController>();
   useEffect(() => () => active?.abort(), [active]);
-  async function upload(file?: File, color?: string) {
+  async function upload(files: File[], color?: string) {
+    if (batch && files.length > batch.remaining) {
+      set("이미지는 20장까지 올릴 수 있습니다.");
+      return;
+    }
     if (active) return;
     const controller = new AbortController();
     setActive(controller);
     onBusy?.(true);
     set("이미지 저장 중");
     try {
-      const body = await jpeg(file, text, color);
-      const res = await fetch("/media/" + brand.id, { method: "POST", body, signal: controller.signal });
-      if (!res.ok) throw Error();
-      const { url } = await res.json();
-      if (controller.signal.aborted) return;
-      onChange(url);
+      const urls: string[] = [];
+      for (const file of files.length ? files : [undefined]) {
+        const body = await jpeg(file, text, color);
+        const res = await fetch("/media/" + brand.id, { method: "POST", body, signal: controller.signal });
+        if (!res.ok) throw Error();
+        const { url } = await res.json();
+        if (controller.signal.aborted) return;
+        urls.push(url);
+      }
+      if (batch) batch.append(urls);
+      else onChange?.(urls[0]);
       set("");
       show(false);
     } catch {
@@ -106,7 +119,7 @@ export function Media({
       {image ? (
         <>
           <Picture src={image} />
-          <button type="button" className={quietButton} onClick={() => onChange("")}>
+          <button type="button" className={quietButton} onClick={() => onChange?.("")}>
             이미지 삭제
           </button>
         </>
@@ -118,10 +131,11 @@ export function Media({
             <input
               type="file"
               className="sr-only"
+              multiple={!!batch}
               accept="image/jpeg,image/png,image/webp"
               onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) upload(file);
+                const files = Array.from(e.target.files ?? []);
+                if (files.length) upload(files);
                 e.target.value = "";
               }}
             />
@@ -143,7 +157,7 @@ export function Media({
                 key={look}
                 type="button"
                 className={quietButton}
-                onClick={() => upload(undefined, ["#15161a", "#fafafa", s.brandColor ?? "#5e6ad2"][i])}
+                onClick={() => upload([], ["#15161a", "#fafafa", s.brandColor ?? "#5e6ad2"][i])}
               >
                 {look}
               </button>
@@ -152,5 +166,134 @@ export function Media({
       )}
       {status && <p role="status">{status}</p>}
     </div>
+  );
+}
+
+function attachments(c: Content) {
+  return c.images?.length ? c.images : c.image ? [{ image: c.image, alt: c.alt }] : [];
+}
+
+export function MediaPreview({ content }: { content: Content }) {
+  if (content.video)
+    return <video className="max-h-96 w-full rounded-lg bg-black" src={"/video/" + content.video} controls playsInline preload="metadata" />;
+  return (
+    <div className="flex gap-2 overflow-x-auto">
+      {attachments(content).map(({ image, alt }, index) => (
+        <div key={index} className="shrink-0">
+          <Picture src={image} alt={alt} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function PostMedia({ content, update, uploading, onBusy }: {
+  content: Content;
+  update: (patch: Partial<Content>) => void;
+  uploading: boolean;
+  onBusy: (value: boolean) => void;
+}) {
+  const images = attachments(content);
+  const { brand, version } = useSpace();
+  const [message, say] = useState("");
+  const [active, setActive] = useState<AbortController>();
+  useEffect(() => () => active?.abort(), [active]);
+  function change(next: typeof images) {
+    update({
+      image: next[0]?.image ?? "", alt: next[0]?.alt ?? "",
+      images: next.length > 1 ? next : undefined,
+      ...(!next.length && { ai: false }),
+    });
+  }
+  function move(index: number, step: number) {
+    const next = [...images];
+    const [item] = next.splice(index, 1);
+    next.splice(index + step, 0, item);
+    change(next);
+  }
+  async function upload(file: File) {
+    if (file.type !== "video/mp4" || file.size > maxVideoBytes || !file.size) {
+      say("50MB 이하의 MP4 파일을 선택해 주세요.");
+      return;
+    }
+    const controller = new AbortController();
+    setActive(controller);
+    onBusy(true);
+    say("동영상을 저장하고 있습니다.");
+    const submit = (body: object) => fetch("/video/" + brand.id, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ version, ...body }), signal: controller.signal,
+    });
+    try {
+      const start = await submit({ step: "start", bytes: file.size });
+      if (start.status === 503) return say("동영상을 올리려면 서버의 저장소 키와 비공개 버킷을 설정해 주세요.");
+      if (!start.ok) return say("프로젝트 권한과 변경 내용을 확인하고 다시 시도해 주세요.");
+      const { video, url, key } = await start.json();
+      const put = await fetch(url, {
+        method: "PUT", body: file, headers: { apikey: key, "Content-Type": "video/mp4" },
+        credentials: "omit", redirect: "error", signal: AbortSignal.any([controller.signal, AbortSignal.timeout(180000)]),
+      });
+      if (!put.ok) throw Error();
+      say("동영상 형식과 길이를 확인하고 있습니다.");
+      const finish = await submit({ step: "finish", video });
+      if (finish.status === 422)
+        return say("3~300초, 가로 1920px 이하, 23~60fps의 H.264 또는 HEVC MP4를 사용하세요. 편집 목록 없이 웹 스트리밍용으로 내보내 주세요.");
+      if (!finish.ok) throw Error();
+      if (controller.signal.aborted) return;
+      update({ video, image: "", alt: "", images: undefined, ai: false });
+      say("");
+    } catch {
+      say("동영상을 저장하지 못했습니다. 네트워크와 저장소 설정을 확인해 주세요.");
+    } finally {
+      setActive(undefined);
+      onBusy(false);
+    }
+  }
+  if (content.video)
+    return (
+      <div className="space-y-2">
+        <MediaPreview content={content} />
+        <button className={quietButton} type="button" onClick={() => update({ video: undefined })}>동영상 삭제</button>
+      </div>
+    );
+  return (
+    <fieldset disabled={uploading} className="min-w-0 space-y-3">
+      {images.map(({ image, alt }, i) => (
+        <div key={image} className="space-y-2">
+          <Picture src={image} alt={alt} />
+          <input
+            className={field} maxLength={500} placeholder="대체 텍스트" value={alt}
+            aria-label={images.length === 1 ? "대체 텍스트" : (i + 1) + "번째 이미지 대체 텍스트"}
+            onChange={(e) => change(images.map((item, j) => j === i ? { image, alt: e.target.value } : item))}
+          />
+          <div className={row}>
+            {images.length > 1 && (
+              <>
+                <span className={muted}>{i + 1} / {images.length}</span>
+                <button className={quietButton} type="button" disabled={!i} onClick={() => move(i, -1)}>앞으로</button>
+                <button className={quietButton} type="button" disabled={i === images.length - 1} onClick={() => move(i, 1)}>뒤로</button>
+              </>
+            )}
+            <button className={quietButton} type="button" onClick={() => change(images.filter((_, j) => i !== j))}>이미지 삭제</button>
+          </div>
+        </div>
+      ))}
+      {images.length < maxImages && (
+        <Media image="" text={content.text} onBusy={onBusy}
+          batch={{ remaining: maxImages - images.length, append: (urls) => change([...images, ...urls.map(image => ({ image, alt: "" }))]) }}
+        />
+      )}
+      {!images.length && (
+        <label className={quietButton + " cursor-pointer"}>
+          {content.channel === "인스타그램" ? "릴스 업로드" : "동영상 업로드"}
+          <input type="file" className="sr-only" accept="video/mp4" onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) void upload(file);
+            e.target.value = "";
+          }} />
+        </label>
+      )}
+      <p className={muted}>이미지 최대 20장{!images.length && " 또는 MP4 한 개(3~300초, 50MB 이하)"}</p>
+      {message && <p role="status">{message}</p>}
+    </fieldset>
   );
 }

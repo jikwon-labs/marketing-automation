@@ -12,7 +12,7 @@ import { postLength, POST_LIMITS } from "@/lib/post-check";
 import { planOf } from "@/lib/cadence";
 import { sameSlot, nextFreeTime } from "@/lib/slot";
 import { Action, Copy, Form, useSpace, field, title, panel, muted, row } from "./shared";
-import { Media, Picture } from "./media";
+import { PostMedia, MediaPreview } from "./media";
 import { autosave } from "./actions";
 
 function ongoing(p: Post) {
@@ -89,21 +89,12 @@ export function Editor({ post, close }: { post?: Post; close?: () => void }) {
             {postLength(channel, text)} / {POST_LIMITS[channel].length}
           </p>
         </div>
-        <Media onBusy={setUploading} text={text} image={image} onChange={(image) => update({ image, ai: false, alt: "" })} />
+        <PostMedia content={c} update={update} uploading={uploading} onBusy={setUploading} />
         {image && (
-          <>
-            <input
-              aria-label="대체 텍스트"
-              placeholder="대체 텍스트"
-              className={field}
-              value={c.alt}
-              onChange={(e) => update({ alt: e.target.value })}
-            />
-            <label className={row}>
-              <input type="checkbox" checked={c.ai} onChange={(e) => update({ ai: e.target.checked })} />
-              AI로 생성한 이미지
-            </label>
-          </>
+          <label className={row}>
+            <input type="checkbox" checked={c.ai} onChange={(e) => update({ ai: e.target.checked })} />
+            AI로 생성한 이미지
+          </label>
         )}
         {channel === "스레드" && (
           <details className="space-y-3">
@@ -272,7 +263,7 @@ function Preview({ p }: { p: Post }) {
             .join(" · ")}
         </p>
       )}
-      {p.image && <Picture src={p.image} alt={p.alt} />}
+      <MediaPreview content={p} />
     </>
   );
 }

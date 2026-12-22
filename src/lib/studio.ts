@@ -1,5 +1,5 @@
 import { DEFAULT_CADENCE, WEEKDAYS, type Cadence } from "./cadence";
-import { checkPost, type Channel } from "./post-check";
+import { checkMedia, checkPost, type Channel } from "./post-check";
 import type { Slot } from "./slot";
 
 export const channels = ["스레드", "인스타그램"] as const;
@@ -172,7 +172,8 @@ export const emptyContent = (today: string): Content => ({
   ai: false,
 });
 export function issues(c: Content, banned: string) {
-  const list = checkPost(c.channel, c.text, !!c.image);
+  const list = checkPost(c.channel, c.text, !!(c.image || c.video));
+  list.push(...checkMedia(c));
   if (!c.text.trim()) list.push({ message: "내용을 입력해 주세요." });
   for (const word of banned
     .split(/[,\n]/)
@@ -193,7 +194,7 @@ export function issues(c: Content, banned: string) {
         .map((t) => t.trim());
       if (choices.length < 2 || choices.length > 4 || choices.includes("") || new Set(choices).size !== choices.length)
         list.push({ message: "투표 선택지는 서로 다르게 2~4개 적어 주세요." });
-      if (c.image || ghost || story) list.push({ message: "투표하려면 이미지, 고스트 글, 스토리 공유를 빼 주세요." });
+      if (c.image || c.video || ghost || story) list.push({ message: "투표하려면 이미지, 동영상, 고스트 글, 스토리 공유를 빼 주세요." });
     }
   }
   if (c.ai && !/AI.*(생성|제작)/i.test(c.text))
