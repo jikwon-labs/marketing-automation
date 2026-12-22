@@ -4,6 +4,7 @@
 !.env.example
 node_modules/
 .claude/worktrees/
+/.worktrees/
 .claude/settings.local.json
 __pycache__/
 
