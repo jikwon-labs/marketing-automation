@@ -3,6 +3,7 @@
 import { Bell, BookOpen, CalendarClock, Compass, Globe, MessageCircle, Search, Sparkles, TrendingUp, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
+import { useStableRows } from "../ui/stable-rows";
 import { quietButton } from "../styles";
 import { dayLabel, LIBRARY, SEARCHES, timeLabel, TODAY, visitsAround } from "./data";
 import { useDemo } from "./store";
@@ -125,6 +126,7 @@ export function NotificationBell({ defaultOpen, id }: { defaultOpen?: boolean; i
   // 연결을 끊은 데이터의 소식은 보여 주지 않는다.
   const hidden = [!demo.google.ga4 && "visits", !demo.google.gsc && "search"];
   const notices = [...clashNotice, ...answered].filter((notice) => !hidden.includes(notice.id));
+  const ordered = useStableRows(notices);
   const unread = notices.filter((notice) => !notice.pending && !readIds.includes(notice.id)).length;
   const read = (ids: string[]) => set({ readIds: [...new Set([...readIds, ...ids])] });
 
@@ -139,6 +141,7 @@ export function NotificationBell({ defaultOpen, id }: { defaultOpen?: boolean; i
         ref={buttonRef}
         type="button"
         popoverTarget={id}
+        onClick={ordered.reset}
         aria-label={unread ? `알림, 읽지 않음 ${unread}개` : "알림"}
         className="relative ml-auto inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-hover hover:text-ink md:size-9"
       >
@@ -160,6 +163,7 @@ export function NotificationBell({ defaultOpen, id }: { defaultOpen?: boolean; i
       >
         <div className="flex min-h-13 items-center gap-3 border-b border-line pr-2 pl-4">
           <h2 className="mr-auto font-semibold">알림</h2>
+          <button type="button" className={`${quietButton} border-transparent text-muted disabled:opacity-50`} disabled={!ordered.reordered} onClick={ordered.reset}>최신순</button>
           {unread > 0 && (
             <button type="button" onClick={() => read(notices.filter((notice) => !notice.pending).map((notice) => notice.id))} className={`${quietButton} border-transparent text-muted`}>
               모두 읽음
@@ -167,7 +171,7 @@ export function NotificationBell({ defaultOpen, id }: { defaultOpen?: boolean; i
           )}
         </div>
         <ul className="divide-y divide-line">
-          {notices.map(({ id: noticeId, icon: Icon, title, body, when, href, pending }) => {
+          {ordered.rows.map(({ id: noticeId, icon: Icon, title, body, when, href, pending }) => {
             const isRead = readIds.includes(noticeId);
             const answer = noticeId.startsWith("answer-");
             const row = "flex gap-3 px-4 py-3";

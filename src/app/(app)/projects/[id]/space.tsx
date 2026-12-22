@@ -25,12 +25,13 @@ import {
   House,
   X,
 } from "lucide-react";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useOptimistic, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PageFrame } from "../../page-frame";
 import { ProjectNav, type NavSection } from "../../project-nav";
 import { primaryButton, quietButton } from "@/app/styles";
+import { useStableRows } from "@/app/ui/stable-rows";
 import { ChannelMark } from "@/app/ui/channel";
 import { stamp } from "@/lib/studio";
 import { change } from "./actions";
@@ -64,6 +65,7 @@ const pages = {
 type Page = keyof typeof pages;
 function BellMenu({ id }: { id: string }) {
   const { s, personal } = useSpace();
+  const ordered = useStableRows(s.notices);
   const unread = s.notices.filter((n) => !personal?.seen || Date.parse(n.at) > Date.parse(personal.seen)).length;
   return (
     <>
@@ -71,6 +73,7 @@ function BellMenu({ id }: { id: string }) {
         className="relative ml-auto rounded-lg p-2.5 hover:bg-hover"
         aria-label={"알림 " + unread + "개"}
         popoverTarget={id}
+        onClick={ordered.reset}
       >
         <Bell className="size-5" />
         {!!unread && <span className="absolute top-2 right-2 size-2 rounded-full bg-danger" />}
@@ -81,11 +84,12 @@ function BellMenu({ id }: { id: string }) {
         className="fixed inset-auto top-14 right-3 z-40 max-h-[70dvh] w-[min(24rem,94vw)] overflow-auto rounded-xl border border-line-strong bg-side p-4 text-body shadow-box"
       >
         <div className={row + " justify-between"}>
-          <h2>알림</h2>
+          <h2 className="mr-auto">알림</h2>
+          <button className={quietButton + " disabled:opacity-50"} onClick={ordered.reset} disabled={!ordered.reordered}>최신순</button>
           <Action op="읽음">모두 읽음</Action>
         </div>
         {!s.notices.length && <p className="py-6 text-muted">새 알림이 없습니다.</p>}
-        {s.notices.map((n) => (
+        {ordered.rows.map((n) => (
           <Link
             key={n.id}
             href={"?view=" + n.page}
@@ -104,6 +108,7 @@ function BellMenu({ id }: { id: string }) {
 }
 export function StudioApp(props: Props) {
   const { brand: b, s, projects, view, members, accounts, version } = props;
+  const [excluding, optimistic] = useOptimistic<string | undefined, string>(undefined, (_, id) => id);
   const page = Object.hasOwn(pages, view) ? (view as Page) : "home";
   const [label, Icon] = pages[page];
   const name = (id: string) => members.find((m) => m.person === id)?.label ?? (id === "system" ? "자동화" : "이전 팀원");
@@ -128,6 +133,7 @@ export function StudioApp(props: Props) {
       setToast(undefined);
       const form = data instanceof FormData ? data : new FormData();
       if (!(data instanceof FormData)) for (const [k, v] of Object.entries(data)) form.set(k, v);
+      if (op === "제외") optimistic(String(form.get("id")));
       try {
         const result = await change(b.id, version, op, form);
         if (result.message) setToast(result);
@@ -206,7 +212,7 @@ export function StudioApp(props: Props) {
     instagram: <ProviderPage provider="instagram" />,
   };
   return (
-    <SpaceContext.Provider value={{ ...props, run, pending, name }}>
+    <SpaceContext.Provider value={{ ...props, excluding, run, pending, name }}>
       <div className="md:flex">
         <ProjectNav
           currentId={b.id}
@@ -241,16 +247,14 @@ export function StudioApp(props: Props) {
           <div
             role={toast?.error ? "alert" : "status"}
             className={
-              "fixed right-4 bottom-5 z-50 flex max-w-[92vw] items-center gap-4 rounded-xl border border-line-strong bg-hover px-4 py-3 shadow-box " +
+              "fixed right-4 bottom-5 z-50 flex h-24 w-[min(24rem,calc(100vw-2rem))] items-center gap-4 rounded-xl border border-line-strong bg-hover px-4 py-3 shadow-box " +
               (toast?.error ? "text-danger" : "text-ink")
             }
           >
-            {pending ? "처리 중…" : toast?.message}
-            {!pending && (
-              <button onClick={() => setToast(undefined)} aria-label="닫기">
-                <X size={16} />
-              </button>
-            )}
+            <span key={pending ? "pending" : toast?.message} className="min-w-0 flex-1 max-h-full overflow-y-auto">{pending ? "처리 중…" : toast?.message}</span>
+            <button className={pending ? "invisible shrink-0" : "shrink-0"} disabled={pending} onClick={() => setToast(undefined)} aria-label="닫기">
+              <X size={16} />
+            </button>
           </div>
         )}
       </div>

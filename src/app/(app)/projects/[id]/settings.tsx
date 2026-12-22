@@ -2,6 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { CadenceFields } from "@/app/ui/cadence";
+import { useStableRows } from "@/app/ui/stable-rows";
 import { quietButton } from "@/app/styles";
 import { promotion } from "@/lib/promotion";
 import { MOODS } from "@/lib/project-input";
@@ -60,6 +61,7 @@ export function Notes({ memory = false }: { memory?: boolean }) {
   const [edit, set] = useState("");
   const [channel, pick] = useState("스레드");
   const list = memory ? s.memory : s.notes;
+  const ordered = useStableRows(list, String(memory));
   return (
     <>
       <h1 className={title}>{memory ? "AI 메모리" : "소재함"}</h1>
@@ -116,8 +118,9 @@ export function Notes({ memory = false }: { memory?: boolean }) {
           </select>
         </label>
       )}
+      <button className={quietButton + " disabled:opacity-50"} disabled={!ordered.reordered} onClick={ordered.reset}>최신순</button>
       {!list.length && <p className={muted}>{memory ? "아직 저장한 내용이 없습니다." : "아직 저장한 소재가 없습니다."}</p>}
-      {list.map((n) => (
+      {ordered.rows.map((n) => (
         <article key={n.id} className={panel}>
           {edit === n.id ? (
             <>

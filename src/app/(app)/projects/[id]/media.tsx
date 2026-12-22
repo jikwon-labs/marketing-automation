@@ -61,7 +61,7 @@ export function Picture({ src, alt = "" }: { src: string; alt?: string }) {
       width={200}
       height={250}
       alt={alt || "첨부 이미지"}
-      className="h-auto max-h-72 max-w-full rounded-lg object-contain"
+      className="h-[250px] w-[200px] max-w-full rounded-lg object-contain object-left"
     />
   );
 }
@@ -72,7 +72,7 @@ export function Media({
   onBusy,
   batch,
 }: {
-  batch?: { remaining: number; append: (images: string[]) => void };
+  batch?: { remaining: number; preview: (urls: string[]) => void; append: (images: string[]) => void };
   image: string;
   text?: string;
   onChange?: (value: string) => void;
@@ -83,6 +83,8 @@ export function Media({
   const [card, show] = useState(false);
   const [headline, setHeadline] = useState("");
   const [active, setActive] = useState<AbortController>();
+  const [preview, setPreview] = useState("");
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
   useEffect(() => () => active?.abort(), [active]);
   async function upload(files: File[], color?: string) {
     if (batch && files.length > batch.remaining) {
@@ -92,6 +94,9 @@ export function Media({
     if (active) return;
     const controller = new AbortController();
     setActive(controller);
+    const pending = files.length ? files.map((file) => URL.createObjectURL(file)) : [""];
+    if (batch) batch.preview(pending);
+    else setPreview(pending[0]);
     onBusy?.(true);
     set("이미지 저장 중");
     try {
@@ -112,15 +117,24 @@ export function Media({
       set("이미지를 저장하지 못했습니다. 12MB 이하의 JPG, PNG, WebP를 선택해 주세요.");
     } finally {
       setActive(undefined);
+      if (batch) {
+        batch.preview([]);
+        for (const url of pending) if (url) URL.revokeObjectURL(url);
+      } else setPreview("");
       onBusy?.(false);
     }
   }
   return (
     <div className="space-y-2">
-      {image ? (
+      {image || (active && !batch) ? (
         <>
-          <Picture src={image} />
-          <button type="button" className={quietButton} onClick={() => onChange?.("")}>
+          <div className="relative h-[250px] w-[200px] max-w-full">
+            {image ? <Picture src={image} /> : preview ? (
+              <Image src={preview} alt="첨부 이미지" unoptimized width={200} height={250} className="h-full w-full rounded-lg object-contain object-left" />
+            ) : <div className="h-full rounded-lg bg-hover" />}
+            {active && <span role="status" className="absolute inset-x-0 bottom-0 rounded bg-page/90 p-2 text-center">{status}</span>}
+          </div>
+          <button type="button" className={quietButton} disabled={!!active} onClick={() => onChange?.("")}>
             이미지 삭제
           </button>
         </>
@@ -155,7 +169,7 @@ export function Media({
               카드 이미지 만들기
             </button>
           )}
-          {card && (
+          {card && !active && (
             <div className="w-full space-y-2">
               <label className="block text-sm">
                 카드 문구
@@ -180,7 +194,7 @@ export function Media({
           )}
         </fieldset>
       )}
-      {status && <p role="status">{status}</p>}
+      {status && !active && <p role="status">{status}</p>}
     </div>
   );
 }
@@ -210,6 +224,8 @@ export function PostMedia({ content, update, uploading, onBusy }: {
   onBusy: (value: boolean) => void;
 }) {
   const images = attachments(content);
+  const [pending, preview] = useState<string[]>([]);
+  const displayed = [...images, ...pending.map((image) => ({ image, alt: "" }))];
   const { brand, version, videoReady } = useSpace();
   const [message, say] = useState("");
   const [active, setActive] = useState<AbortController>();
@@ -273,18 +289,21 @@ export function PostMedia({ content, update, uploading, onBusy }: {
     );
   return (
     <fieldset disabled={uploading} className="min-w-0 space-y-3">
-      {images.map(({ image, alt }, i) => (
-        <div key={image} className="space-y-2">
-          <Picture src={image} alt={alt} />
+      {displayed.map(({ image, alt }, i) => (
+        <div key={image || "card"} className="space-y-2">
+          <div className="relative h-[250px] w-[200px] max-w-full">
+            {image ? <Picture src={image} alt={alt} /> : <div className="h-full rounded-lg bg-hover" />}
+            {i >= images.length && <span role="status" className="absolute inset-x-0 bottom-0 rounded bg-page/90 p-2 text-center">이미지 저장 중</span>}
+          </div>
           <input
             className={field} maxLength={500} placeholder="대체 텍스트" value={alt}
-            aria-label={images.length === 1 ? "대체 텍스트" : (i + 1) + "번째 이미지 대체 텍스트"}
+            aria-label={displayed.length === 1 ? "대체 텍스트" : (i + 1) + "번째 이미지 대체 텍스트"}
             onChange={(e) => change(images.map((item, j) => j === i ? { image, alt: e.target.value } : item))}
           />
           <div className={row}>
-            {images.length > 1 && (
+            {displayed.length > 1 && (
               <>
-                <span className={muted}>{i + 1} / {images.length}</span>
+                <span className={muted}>{i + 1} / {displayed.length}</span>
                 <button className={quietButton} type="button" disabled={!i} onClick={() => move(i, -1)}>앞으로</button>
                 <button className={quietButton} type="button" disabled={i === images.length - 1} onClick={() => move(i, 1)}>뒤로</button>
               </>
@@ -295,11 +314,11 @@ export function PostMedia({ content, update, uploading, onBusy }: {
       ))}
       {images.length < maxImages && (
         <Media image="" text={content.text} onBusy={onBusy}
-          batch={{ remaining: maxImages - images.length, append: (urls) => change([...images, ...urls.map(image => ({ image, alt: "" }))]) }}
+          batch={{ preview, remaining: maxImages - images.length, append: (urls) => change([...images, ...urls.map(image => ({ image, alt: "" }))]) }}
         />
       )}
-      {!images.length && !videoReady && <p className={muted}>동영상과 릴스를 올리려면 서버에 비공개 저장소 키를 설정해 주세요.</p>}
-      {!images.length && videoReady && (
+      {!displayed.length && !videoReady && <p className={muted}>동영상과 릴스를 올리려면 서버에 비공개 저장소 키를 설정해 주세요.</p>}
+      {!displayed.length && videoReady && (
         <label className={quietButton + " cursor-pointer"}>
           {content.channel === "인스타그램" ? "릴스 업로드" : "동영상 업로드"}
           <input type="file" className="sr-only" accept="video/mp4" onChange={(e) => {

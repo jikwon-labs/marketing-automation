@@ -104,18 +104,20 @@ export function CalendarBoard({ posts: all, today, month, onMonth, selectedId, o
                   >
                     {Number(day.slice(8))}
                   </span>
-                  {posts
-                    .filter((post) => post.date === day)
-                    .map((post, _, sameDay) => (
-                      <CalendarPost
-                        key={post.id}
-                        post={post}
-                        crowded={sameDay.length > 1}
-                        scheduled={post.status ? post.status !== "게시됨" : post.date > today}
-                        selected={post.id === selectedId}
-                        onOpen={() => onOpen(post.id)}
-                      />
-                    ))}
+                  <div className="h-28 overflow-y-auto">
+                    {posts
+                      .filter((post) => post.date === day)
+                      .map((post) => (
+                        <CalendarPost
+                          key={post.id}
+                          post={post}
+                          crowded
+                          scheduled={post.status ? post.status !== "게시됨" : post.date > today}
+                          selected={post.id === selectedId}
+                          onOpen={() => onOpen(post.id)}
+                        />
+                      ))}
+                  </div>
                 </td>
               ))}
             </tr>

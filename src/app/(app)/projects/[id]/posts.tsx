@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { CalendarBoard } from "@/app/ui/calendar";
 import { ChannelName, ChannelMark } from "@/app/ui/channel";
+import { useStableRows } from "@/app/ui/stable-rows";
 import { Segment } from "@/app/ui/segment";
 import { WhenFields } from "@/app/ui/when";
 import { primaryButton, quietButton } from "@/app/styles";
@@ -98,9 +99,9 @@ export function Editor({ post, close }: { post?: Post; close?: () => void }) {
         </div>
         <Proofreader text={text} onApply={(text) => update({ text })} />
         <PostMedia content={c} update={update} uploading={uploading} onBusy={setUploading} />
-        {image && (
+        {(image || uploading) && (
           <label className={row}>
-            <input type="checkbox" checked={c.ai} onChange={(e) => update({ ai: e.target.checked })} />
+            <input type="checkbox" disabled={uploading} checked={c.ai} onChange={(e) => update({ ai: e.target.checked })} />
             AI로 생성한 이미지
           </label>
         )}
@@ -269,7 +270,7 @@ export function Editor({ post, close }: { post?: Post; close?: () => void }) {
     </>
   );
 }
-function Preview({ p }: { p: Post }) {
+function Preview({ p, stable = false }: { p: Post; stable?: boolean }) {
   return (
     <>
       <div className={row}>
@@ -278,7 +279,7 @@ function Preview({ p }: { p: Post }) {
           {kindLabel(p.kind)} · {p.date} {p.time}
         </span>
       </div>
-      <p className="whitespace-pre-wrap text-base leading-relaxed text-ink">{p.text}</p>
+      <p tabIndex={stable ? 0 : undefined} className={`whitespace-pre-wrap text-base leading-relaxed text-ink ${stable ? "h-[8lh] overflow-y-auto" : ""}`}>{p.text}</p>
       {p.channel === "스레드" && p.thread && (
         <p className={muted}>
           {[
@@ -308,7 +309,7 @@ function DraftCard({ p, edit }: { p: Post; edit: () => void }) {
   const check = promotionIssue(p, now) || issues(p, s.banned)[0]?.message || (instant(p) <= now ? "게시 시간을 다시 선택해 주세요." : "");
   return (
     <article className={panel}>
-      <Preview p={p} />
+      <Preview p={p} stable={p.status === "초안"} />
       {p.status === "제외" ? (
         <>
           <p className="text-warn">제외 사유 · {p.reason}</p>
@@ -361,7 +362,7 @@ function DraftCard({ p, edit }: { p: Post; edit: () => void }) {
                 공유본 {f.sentence + 1}번째 문장 · {f.body}
               </p>
             ))}
-          {p.tone && <p>요청한 느낌 · {p.tone}</p>}
+          <div className="h-[2lh] overflow-y-auto">{p.tone && <p>요청한 느낌 · {p.tone}</p>}</div>
           {check && <p className="text-warn">{check}</p>}
           {p.event && p.image && <p className={muted}>이미지에 적힌 일정은 자동으로 바뀌지 않습니다. 게시 전에 확인해 주세요.</p>}
           {!accounts.some((a) => a.provider === providerOf(p.channel) && !a.problem) && (
@@ -369,7 +370,7 @@ function DraftCard({ p, edit }: { p: Post; edit: () => void }) {
           )}
           {conflict && <p className="text-warn">같은 시간에 이미 예약된 콘텐츠가 있습니다.</p>}
           {mode === "remake" ? (
-            <Form op="다시 만들기" data={data} button="새 초안 만들기" done={close}>
+            <Form op="다시 만들기" data={data} button="새 초안 만들기" before={close}>
               <input
                 className={field}
                 name="reason"
@@ -397,7 +398,9 @@ function DraftCard({ p, edit }: { p: Post; edit: () => void }) {
             </Form>
           ) : (
             <div className={row + " justify-end"}>
-              {!!p.history.length && <Action op="되돌리기" data={data} />}
+              <span className={p.history.length ? "" : "invisible"} aria-hidden={!p.history.length}>
+                <Action op="되돌리기" data={data} disabled={!p.history.length} />
+              </span>
               <button className={quietButton} onClick={() => set("remake")}>
                 다시 만들기
               </button>
@@ -427,7 +430,7 @@ function DraftCard({ p, edit }: { p: Post; edit: () => void }) {
   );
 }
 export function Drafts({ excluded = false }: { excluded?: boolean }) {
-  const { s, ai, view, now, brand } = useSpace();
+  const { s, ai, view, now, brand, excluding } = useSpace();
   const event = projectPromotion(brand, s, dateOf(now));
   const expired = event?.date && Date.parse(deadline(event) + ":00+09:00") <= now;
   const [editing, setEditing] = useState<string[]>([]);
@@ -436,6 +439,7 @@ export function Drafts({ excluded = false }: { excluded?: boolean }) {
     .filter((p) => editing.includes(p.id) || p.status === status)
     .sort((a, b) => instant(a) - instant(b));
   const rows = visible.filter((p) => p.status === status);
+  const displayed = visible.filter((p) => excluded || p.id !== excluding);
   const week = rows.filter((p) => instant(p) > now && instant(p) < now + 7 * 86400000 && !promotionIssue(p, now) && !issues(p, s.banned).length);
   const total = planOf(s.cadence).total;
   const H = view === "home" ? "h2" : "h1";
@@ -494,12 +498,12 @@ export function Drafts({ excluded = false }: { excluded?: boolean }) {
           )}
         </>
       )}
-      {!visible.length && (
+      {!displayed.length && (
         <p className="border-t border-line py-5 text-muted">
           {excluded ? "제외한 콘텐츠가 없습니다." : "검토할 초안이 없습니다. 직접 작성하거나 일주일 치를 만들어 보세요."}
         </p>
       )}
-      {visible.map((p) =>
+      {displayed.map((p) =>
         editing.includes(p.id) ? (
           <Editor key={p.id} post={p} close={() => setEditing((ids) => ids.filter((id) => id !== p.id))} />
         ) : (
@@ -583,19 +587,23 @@ export function Past() {
   const posts = s.posts
     .filter((p) => p.published && (!person || p.author === person))
     .sort((a, b) => b.published!.localeCompare(a.published!));
+  const ordered = useStableRows(posts, person);
   return (
     <>
       <h1 className={title}>지난 게시물</h1>
-      <select className={field} aria-label="올린 사람" value={person} onChange={(e) => set(e.target.value)}>
-        <option value="">모든 팀원</option>
-        {members.map((m) => (
-          <option value={m.person} key={m.person}>
-            {m.label}
-          </option>
-        ))}
-      </select>
+      <div className="flex items-center gap-2">
+        <select className={field} aria-label="올린 사람" value={person} onChange={(e) => set(e.target.value)}>
+          <option value="">모든 팀원</option>
+          {members.map((m) => (
+            <option value={m.person} key={m.person}>
+              {m.label}
+            </option>
+          ))}
+        </select>
+        <button className={quietButton + " disabled:opacity-50"} disabled={!ordered.reordered} onClick={ordered.reset}>최신순</button>
+      </div>
       {!posts.length && <p>게시된 콘텐츠가 없습니다.</p>}
-      {posts.map((p) => (
+      {ordered.rows.map((p) => (
         <article className={panel} key={p.id}>
           <Preview p={p} />
           <p>

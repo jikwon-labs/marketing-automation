@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useRef, type ReactNode } from "react";
 import { signOut } from "./actions";
+import { useStableRows } from "@/app/ui/stable-rows";
 import { ProjectTile } from "./project-tile";
 
 export type NavItem = {
@@ -43,12 +44,13 @@ function Rail({
   account,
   onPick,
 }: NavProps & { onPick?: () => void }) {
+  const ordered = useStableRows(projects);
   const square =
     "inline-flex size-11 items-center justify-center rounded-xl text-muted transition-colors hover:bg-hover hover:text-ink";
   return (
     <div className="flex w-17 shrink-0 flex-col items-center border-r border-line bg-rail py-3">
       <ul aria-label="프로젝트" className="flex min-h-0 flex-col items-center gap-2 overflow-y-auto px-2 py-1">
-        {projects.map((project) => (
+        {ordered.rows.map((project) => (
           <li key={project.id} className="relative">
             <Link
               href={project.href ?? `/projects/${project.id}`}
@@ -118,7 +120,7 @@ function Sidebar({ project, sections, onPick }: { project: Project; sections: Na
             {title && <h2 className="px-2 pb-1 text-xs font-medium text-muted">{title}</h2>}
             <ul className="space-y-px">
               {items.map(({ label, href, icon: Icon, mark, onSelect, current, count, status }) => (
-                <li key={label}>
+                <li key={href}>
                   <Link
                     href={href}
                     aria-current={current ? "page" : undefined}

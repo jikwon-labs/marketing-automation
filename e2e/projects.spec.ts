@@ -130,8 +130,22 @@ test("실제 스페이스에서 초안을 만들고 검토·예약·제외·복�
   await expect(page.getByText("요청한 느낌 · 더 짧게")).toHaveCount(0);
   await button("제외").click();
   await page.getByPlaceholder("제외 사유").fill("같은 소재가 반복됨");
+  let finishExclusion!: () => void;
+  const exclusion = new Promise<void>((resolve) => { finishExclusion = resolve; });
+  const delayExclusion = async (route: import("@playwright/test").Route) => {
+    if (route.request().headers()["next-action"]) await exclusion;
+    await route.continue();
+  };
+  await page.route("**/*", delayExclusion);
   await button("제외하기").click();
+  await expect(page.locator("main article")).toHaveCount(4);
+  await expect(page.getByRole("heading", { name: "초안 검토 5개" })).toBeVisible();
+  const nextDraft = page.locator("main article").first();
+  const pendingPosition = await nextDraft.boundingBox();
+  finishExclusion();
   await expect(page.getByRole("heading", { name: "초안 검토 4개" })).toBeVisible();
+  expect(await nextDraft.boundingBox()).toEqual(pendingPosition);
+  await page.unroute("**/*", delayExclusion);
   await page.goto(root + "?view=excluded");
   await expect(page.getByText("제외 사유 · 같은 소재가 반복됨")).toBeVisible();
   await button("되살리기").click();
@@ -358,9 +372,11 @@ test("이미지 업로드가 끝나기 전에는 소재와 프로젝트 로고�
     if (view === "materials") await page.getByPlaceholder(/겪은 일이나/).fill("이미지와 함께 저장");
     await page.locator('input[type="file"]').first().setInputFiles({ name: "sample.png", mimeType: "image/png", buffer });
     await expect(save).toBeDisabled();
+    const pendingPosition = await save.boundingBox();
     release();
     await expect(page.getByRole("img", { name: "첨부 이미지" })).toBeVisible();
     await expect(save).toBeEnabled();
+    expect(await save.boundingBox()).toEqual(pendingPosition);
     await save.click();
     await expect(page.getByText("저장했습니다.")).toBeVisible();
     await page.reload();
