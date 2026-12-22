@@ -389,11 +389,19 @@ test.describe("추가 기능 데모", () => {
   });
 
   test("알림이 떠 있으면 뒤 화면이 움직이지 않는다", async ({ page, isMobile }) => {
-    test.skip(isMobile, "휴대폰 테스트 환경에는 마우스 휠이 없다");
+    const touch = isMobile ? await page.context().newCDPSession(page) : null;
     await page.goto("/demo/past");
     const scroll = async () => {
-      await page.mouse.move(500, 500);
-      await page.mouse.wheel(0, 300);
+      if (touch) {
+        await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: 190, y: 720 }] });
+        for (const y of [660, 600, 540, 480, 420]) {
+          await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: 190, y }] });
+        }
+        await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      } else {
+        await page.mouse.move(500, 500);
+        await page.mouse.wheel(0, 300);
+      }
       await page.waitForTimeout(300);
       return page.evaluate(() => window.scrollY);
     };

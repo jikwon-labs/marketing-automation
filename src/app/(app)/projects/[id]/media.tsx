@@ -194,7 +194,7 @@ export function PostMedia({ content, update, uploading, onBusy }: {
   onBusy: (value: boolean) => void;
 }) {
   const images = attachments(content);
-  const { brand, version } = useSpace();
+  const { brand, version, videoReady } = useSpace();
   const [message, say] = useState("");
   const [active, setActive] = useState<AbortController>();
   useEffect(() => () => active?.abort(), [active]);
@@ -282,7 +282,8 @@ export function PostMedia({ content, update, uploading, onBusy }: {
           batch={{ remaining: maxImages - images.length, append: (urls) => change([...images, ...urls.map(image => ({ image, alt: "" }))]) }}
         />
       )}
-      {!images.length && (
+      {!images.length && !videoReady && <p className={muted}>동영상과 릴스를 올리려면 서버에 비공개 저장소 키를 설정해 주세요.</p>}
+      {!images.length && videoReady && (
         <label className={quietButton + " cursor-pointer"}>
           {content.channel === "인스타그램" ? "릴스 업로드" : "동영상 업로드"}
           <input type="file" className="sr-only" accept="video/mp4" onChange={(e) => {

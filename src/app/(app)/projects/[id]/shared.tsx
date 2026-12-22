@@ -9,6 +9,7 @@ export type Props = Space & {
   ai: boolean;
   worker: boolean;
   mail: boolean;
+  videoReady: boolean;
   available: Provider[];
   view: string;
   member: string;

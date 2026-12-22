@@ -22,12 +22,22 @@ export type Metrics = { views: number; replies: number; likes?: number; shares?:
 export type ThreadOptions = {
   topic?: string;
   poll?: string;
+  approveReplies?: boolean;
   ghost?: boolean;
   spoiler?: boolean;
   story?: boolean;
   reply?: "everyone" | "accounts_you_follow" | "mentioned_only";
 };
-export type Content = Slot & { images?: { image: string; alt: string }[]; video?: string; thread?: ThreadOptions; text: string; image: string; alt: string; kind: string; ai: boolean };
+export type Content = Slot & {
+  images?: { image: string; alt: string }[];
+  video?: string;
+  thread?: ThreadOptions;
+  text: string;
+  image: string;
+  alt: string;
+  kind: string;
+  ai: boolean;
+};
 export type Post = Content & {
   id: string;
   status: "초안" | "제외" | "예약" | "게시 중" | "실패" | "확인 불가" | "게시됨" | "직접 하기";
@@ -52,6 +62,15 @@ export type Post = Content & {
   metricsRetryAt?: number;
   account?: string;
 };
+export function clearDelivery(p: Post) {
+  delete p.account;
+  delete p.container;
+  delete p.containerAt;
+  delete p.retryAt;
+  delete p.attempts;
+  delete p.started;
+  delete p.error;
+}
 export type Note = {
   id: string;
   kind: string;
@@ -185,6 +204,7 @@ export function issues(c: Content, banned: string) {
   if (c.channel === "스레드" && c.thread) {
     const { topic, poll, ghost, spoiler, story } = c.thread;
     if (topic && /[.&]/.test(topic)) list.push({ message: "주제 태그에는 마침표와 &를 쓸 수 없습니다." });
+    if (ghost && c.thread.approveReplies) list.push({ message: "고스트 글에는 답글 승인을 설정할 수 없습니다." });
     if (ghost && (story || c.ai)) list.push({ message: "고스트 글은 스토리 공유나 AI 이미지 표시와 함께 쓸 수 없습니다." });
     if (spoiler && !c.image) list.push({ message: "스포일러로 가릴 이미지를 넣어 주세요." });
     if (poll?.trim()) {

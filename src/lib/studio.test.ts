@@ -76,3 +76,17 @@ test("고스트 글과 공유, 중복된 투표 선택지는 함께 승인되지
   expect(messages.some((m) => m.includes("선택지"))).toBe(true);
   expect(issues({ ...post, thread: { poll: "가\n나" } }, "")).toEqual([]);
 });
+
+test("다시 만들 때는 이미지 순서와 설명, 동영상을 보존한다", async () => {
+  const s = initial();
+  const [one, two] = await generate(b, s, "user");
+  const images = ["a", "b"].map((alt) => ({ image: "/media/" + crypto.randomUUID(), alt }));
+  const video = crypto.randomUUID();
+  Object.assign(one, { ...images[0], images });
+  two.video = video;
+  await remake(b, s, [one, two], "간단하게");
+  expect(one.images).toEqual(images);
+  expect(two.video).toBe(video);
+  expect(issues({ ...one, channel: "스레드", thread: { approveReplies: true, ghost: true } }, ""))
+    .toContainEqual({ message: "고스트 글에는 답글 승인을 설정할 수 없습니다." });
+});

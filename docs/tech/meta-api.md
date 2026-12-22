@@ -27,7 +27,7 @@
 
 - 게시 한도: 24시간 동안 API 게시 100건(캐러셀은 1건). [Instagram 게시 가이드](https://developers.facebook.com/documentation/instagram-platform/content-publishing)의 게시 한도 항목을 기준으로 한다.
 - 쇼핑 태그, 필터, JPEG 외 이미지, 릴스·스토리의 대체 텍스트는 API 로 안 된다. 음악은 인스타그램 로그인일 때만 안 된다(위 Audio API).
-- 캐러셀 하위 항목에는 `is_ai_generated` 와 `collaborators` 를 넣을 수 없다(Postiz `instagram.provider.ts:886-894`, 코드 근거. 공식 문서는 다시 확인할 것).
+- [게시 가이드](https://developers.facebook.com/documentation/instagram-platform/content-publishing)에 따라 캐러셀의 AI 표시는 묶음에만 넣는다. 하위 항목의 공동 작업자 제한은 코드 근거만 있다(Postiz `instagram.provider.ts:886-894`).
 - 테스트 릴스는 한도를 넘기면 24시간 넘게 막힐 수 있다는 언급이 있다(벤더 글, Metricool 도움말).
 - 게시 컨테이너는 만든 뒤 24시간 안에 게시하지 않으면 사라진다.
 - DM 은 **사용자가 먼저 보내야** 하고, 그 뒤 24시간(클릭 투 DM 광고 뒤에는 7일) 안에만 답할 수 있다. 사람 상담원용 7일 창이 따로 있다. 텍스트 1,000바이트, 단체방 불가. 먼저 연락하는 영업은 불가능하다.
@@ -44,7 +44,7 @@
 - 게시(텍스트, 이미지, 동영상, 캐러셀 2~20장), 답글 관리, 인사이트, 웹훅
 - 키워드·주제 태그 검색, 멘션, 투표와 결과(`total_votes`), 주제 태그 달기(`topic_tag`), 위치, 광고
 - 24시간 뒤 사라지는 고스트 글, 긴 글 텍스트 첨부와 스포일러, AI 표시 `is_made_with_ai`, 답글 대상 제한 `reply_control`
-- 2026년 추가: 답글 승인 대기 관리(2월), 스레드 글을 인스타 스토리로 공유(3월, `crossreshare_to_ig`, 권한 `threads_share_to_instagram`), 페이지 기반 스레드 계정과 기존 글 광고 집행(4월)
+- 2026년 추가: 답글 승인 대기 관리(2월), 스레드 글을 인스타 스토리로 공유(3월, `crossreshare_to_ig`, 권한 `threads_share_to_instagram`), 페이지 기반 스레드 계정과 기존 [Facebook·Instagram 글의 스레드 광고 전환](https://developers.facebook.com/documentation/ads-commerce/marketing-api/ad-creative/threads-ads/creation/use-posts-as-ads)(4월)
 - 게시 한도 사용량 조회 `/threads_publishing_limit`(Meta 공식 샘플 [fbsamples/threads_api](https://github.com/fbsamples/threads_api) `src/index.js:658`)
 - 출처: [Threads 변경 기록](https://developers.facebook.com/documentation/threads/changelog), [인스타 스토리 공유](https://developers.facebook.com/documentation/threads/create-posts/share-to-ig-stories.md), [2026년 4월 Threads API 소식](https://developers.facebook.com/blog/post/2026/04/14/whats-new-in-the-threads-api/)
 
@@ -72,6 +72,13 @@
 - 한국 공정위 추천·보증 심사지침: 인스타그램은 캡션 첫 줄이나 사진 위·첫 해시태그에 표시, 영어만 쓴 표시는 부족, 2026년 6월 1일부터 AI 가상인물 표시.
 - 2026년 11월 27일부터 식품·화장품·의약품 광고에서 AI 가상 전문가 추천을 금지한다는 내용과 공정위 AI 표시·광고 가이드라인 초안(2026년 10월)은 (검색 요약)으로만 봤다([법률신문](https://www.lawtimes.co.kr/news/articleView.html?idxno=229327)). 아래 "다시 확인할 것"에 있다.
 
+## 모락에서 쓰는 기능 확인 (2026-12-22)
+
+- 풀림(2026-12-22) · [인스타그램 미디어](https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media)와 [스레드 게시](https://developers.facebook.com/documentation/threads/posts)는 캐러셀 최대 20장이다. 이미지별 `alt_text`를 보낸다. [스레드 게시 필드](https://developers.facebook.com/documentation/threads/reference/publishing)의 AI 표시도 묶음에만 넣는다. [인스타그램 게시](https://developers.facebook.com/documentation/instagram-platform/content-publishing)는 `status_code`, [스레드](https://developers.facebook.com/documentation/threads/troubleshooting)는 `status`로 준비를 확인한다(DECISIONS 8차 62번).
+- 풀림(2026-12-22) · [인스타그램 댓글](https://developers.facebook.com/documentation/instagram-platform/comment-moderation)과 [메시지](https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/messaging-api)는 각각 `instagram_business_manage_comments`, `instagram_business_manage_messages`를 요청한다. [스레드 답글](https://developers.facebook.com/documentation/threads/retrieve-and-manage-replies/create-replies)은 `reply_to_id`로 원문을 지정한다. [승인 관리](https://developers.facebook.com/documentation/threads/reply-management)는 `threads_read_replies`, `threads_manage_replies`를 요청한다. `enable_reply_approvals`는 고스트 글에 쓸 수 없다(DECISIONS 8차 63번).
+- 풀림(2026-12-22) · [Marketing API 권한](https://developers.facebook.com/documentation/ads-commerce/marketing-api/get-started/authorization)은 별도 Facebook 로그인으로 받는다. [계정 성과](https://developers.facebook.com/documentation/ads-commerce/marketing-api/reference/ad-account/insights)를 읽고 [기존 인스타그램 게시물](https://developers.facebook.com/documentation/ads-commerce/instagram/ads-api/guides/use-posts-as-ads)로 [광고](https://developers.facebook.com/documentation/ads-commerce/marketing-api/reference/ad-account/ads)를 만든다. [캠페인 변경](https://developers.facebook.com/documentation/ads-commerce/marketing-api/reference/ad-campaign-group)은 일시정지에만 쓴다(DECISIONS 8차 64번).
+- 일부 풀림(2026-12-22) · [스레드](https://developers.facebook.com/documentation/threads/insights)와 [인스타그램](https://developers.facebook.com/documentation/instagram-platform/api-reference/instagram-user/insights)은 팔로워 100명부터 `follower_demographics`의 `age` 분포를 요청한다. [스레드 토큰 점검](https://developers.facebook.com/documentation/threads/troubleshooting/debug-access-token)에서 현재 유효 여부와 권한, 만료를 본다. [인스타그램 로그인](https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/business-login)에서 같은 점검을 지원하는지는 확인하지 못했다. [계정](https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/get-started), [게시 한도](https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/content_publishing_limit), [인사이트](https://developers.facebook.com/documentation/instagram-platform/insights)를 읽고 나머지는 연결 기록으로 표시한다.
+
 ## 다시 확인할 것
 
 - 풀림(2026-12-22) · [Instagram 게시 가이드](https://developers.facebook.com/documentation/instagram-platform/content-publishing)는 직전 24시간 API 게시 100건으로 설명한다.
@@ -81,7 +88,7 @@
 - 풀림(2026-12-13): 댓글 단 사람에게 보내는 DM(private reply)은 댓글 뒤 7일 안, 댓글 하나당 1회, 권한 `instagram_manage_messages`. 출처는 위 "되는 것".
 - 풀림(2026-12-13): 릴스 음악은 Audio API 로 붙인다(페이스북·통합 로그인만). 공동 작업자는 협업 게시로 되고 캐러셀 하위 항목에는 못 넣는다(코드 근거). 커버 이미지는 아직 확인하지 못했다.
 - 릴스 음원의 `audio_id` 를 어떻게 찾는지, 쓸 수 있는 음원 범위.
-- 캐러셀 하위 항목에 `is_ai_generated`·`collaborators` 를 못 넣는다는 것의 공식 문서 근거.
+- 일부 풀림(2026-12-22) · [게시 가이드](https://developers.facebook.com/documentation/instagram-platform/content-publishing)는 캐러셀 하위 항목에 `is_ai_generated`를 넣으면 오류가 난다고 명시한다. [미디어 참조](https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media)에서 하위 항목의 `collaborators` 금지 문구는 확인하지 못했다.
 - 풀림(2026-12-22) · [Instagram 게시 가이드](https://developers.facebook.com/documentation/instagram-platform/content-publishing)의 `GET /{IG_ID}/content_publishing_limit` 으로 사용량을 읽는다.
 - 풀림(2026-12-13): 스레드 shares 지표는 있다(Meta 공식 샘플 `src/index.js:67`). 스레드 API 의 공식 미지원 목록과 예약 게시 지원 여부는 아직 확인하지 못했다.
 - 스레드 clicks 지표가 실제로 받아지는지(2025년 7월 API 추가, 2026년 9월 앱 인사이트에서 빠졌다는 보도).

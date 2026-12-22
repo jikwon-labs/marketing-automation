@@ -19,6 +19,7 @@ export async function POST(req: Request, { params }: RouteContext<"/video/[id]">
   if (req.headers.get("sec-fetch-site") !== "same-origin" || !z.uuid().safeParse(id).success) return fail(403);
   const input = request.safeParse(await req.json().catch(() => null));
   if (!input.success) return fail(400);
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return fail(503);
   const args = input.data;
   try {
     if (args.step === "start") {

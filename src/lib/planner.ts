@@ -130,6 +130,8 @@ function compose(
     history: [],
     revision: 0,
     image: material?.image || old?.image || "",
+    images: old?.images,
+    video: old?.video,
     alt: old?.alt ?? "",
     ai: old?.ai ?? false,
   };

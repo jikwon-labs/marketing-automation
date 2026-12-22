@@ -19,8 +19,8 @@ type Request = {
 };
 
 function writingSource(p: Post) {
-  const { status, channel, text, source, kind, reason, image, ai, alt } = p;
-  return { status, channel, text, source, kind, reason, image, ai, alt };
+  const { status, channel, text, source, kind, reason, image, images, video, ai, alt } = p;
+  return { status, channel, text, source, kind, reason, image, images, video, ai, alt };
 }
 
 export async function runGeneration({ id, version, user, op, key, text, reason, channel }: Request) {

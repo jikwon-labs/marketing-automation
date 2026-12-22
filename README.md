@@ -21,9 +21,9 @@ Docker 와 Supabase CLI, pnpm 이 필요하다.
 1. `pnpm install`
 2. `pnpm db:start` 로 시험용 Supabase 를 띄운다. `.env.local` 이 없으면 `.env.example` 을 복사해 만든다. 실행 결과의 `PUBLISHABLE_KEY` 값을 `.env.local` 의 `SUPABASE_PUBLISHABLE_KEY` 에 넣는다. PostgREST 는 14.18 로 고정한다. 그 전 버전은 한동안 쉬었다가 로그인하면 가끔 `JWT issued at future` 로 거절한다([PostgREST 5196](https://github.com/PostgREST/postgrest/issues/5196)). 실제 Supabase 프로젝트를 만들 때도 이 버전 이상인지 본다.
 3. 기존 로컬 DB가 있으면 `supabase migration up --local`로 새 테이블과 작업 일정을 적용한다. `pnpm dev` 를 켜고 http://127.0.0.1:3217 을 연다. `localhost` 로 열면 로그인 뒤 주소가 달라져 로그인이 풀린 것처럼 보인다.
-4. 로그인 메일은 실제로 나가지 않는다. http://127.0.0.1:54324 의 시험용 메일함에서 링크를 누른다.
+4. `SUPABASE_URL`과 `DATABASE_URL`이 모두 로컬인지 먼저 확인한다. 로컬 Supabase에서 `GOOGLE_LOGIN=0`이면 로그인 메일은 실제로 나가지 않는다. http://127.0.0.1:54324 의 시험용 메일함에서 링크를 누른다.
 
-검사: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm db:test`, `pnpm build`, `pnpm test:e2e`(빌드 뒤에 돌린다. 설치된 Chrome 을 쓴다).
+검사: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm db:test`, `pnpm build`, `pnpm test:e2e`(빌드 뒤에 돌린다. 설치된 Chrome 을 쓴다). 브라우저 시험 서버는 `scripts/test-server.mjs`에서 로컬 Supabase만 사용한다. 3218 포트가 사용 중이면 `E2E_PORT=3228 pnpm test:e2e`로 바꾼다.
 
 ## 문서 지도
 

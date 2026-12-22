@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/supabase/server";
 import { access, db, activity, studio, save } from "@/lib/db";
-import { providers, notify, providerOf } from "@/lib/studio";
+import { clearDelivery, providers, notify, providerOf } from "@/lib/studio";
 import { exchange, available, seal } from "@/lib/providers";
 export async function GET(request: Request, { params }: RouteContext<"/connect/[provider]/callback">) {
   const { userId } = await requireUser();
@@ -28,10 +28,12 @@ export async function GET(request: Request, { params }: RouteContext<"/connect/[
       await sql`insert into private.connection(brand,provider,remote,handle,secret,expires,scopes) values(${id},${p},${result.remote},${result.handle},${seal(result.tokens, id + p)},${new Date(Date.now() + result.seconds * 1000)},${result.scopes}) on conflict(brand,provider) do update set remote=excluded.remote,handle=excluded.handle,secret=excluded.secret,expires=excluded.expires,scopes=excluded.scopes,problem=null`;
       s.lastSync = undefined;
       delete s.dashboard[p];
+      delete s.ages?.[p];
+      delete s.audience[p];
       delete s.auto[p];
       if (p === "instagram") delete s.rule;
       for (const post of s.posts)
-        if (post.status === "예약" && providerOf(post.channel) === p && post.account !== result.remote) delete post.account;
+        if (post.status === "예약" && providerOf(post.channel) === p && post.account !== result.remote) clearDelivery(post);
       notify(s, "계정", result.handle + " 연결 완료", p);
       await save(sql, id, s);
       await activity(sql, id, userId, p + " 연결");

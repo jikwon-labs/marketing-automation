@@ -29,7 +29,7 @@ export function config(p: Provider) {
       (process.env.WEBHOOK_VERIFY_TOKEN && !isGoogle(p)
         ? instagram
           ? ",instagram_business_manage_comments,instagram_business_manage_messages"
-          : ",threads_read_replies,threads_manage_mentions"
+          : ",threads_read_replies,threads_manage_replies,threads_manage_mentions"
         : ""),
     base,
     api: base + (instagram ? "/" + (process.env.INSTAGRAM_VERSION || "v25.0") : "/v1.0"),
@@ -198,6 +198,7 @@ export async function publish(a: Connection, access: string, p: Post): Promise<R
     const opt = p.thread;
     if (opt?.topic) form.set("topic_tag", opt.topic);
     if (opt?.reply) form.set("reply_control", opt.reply);
+    if (opt?.approveReplies) form.set("enable_reply_approvals", "true");
     if (opt?.ghost) form.set("is_ghost_post", "true");
     if (opt?.story) form.set("crossreshare_to_ig", "true");
     if (opt?.spoiler) form.set("is_spoiler_media", "true");

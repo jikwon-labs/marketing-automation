@@ -13,6 +13,7 @@ import { planOf } from "@/lib/cadence";
 import { sameSlot, nextFreeTime } from "@/lib/slot";
 import { Action, Copy, Form, useSpace, field, title, panel, muted, row } from "./shared";
 import { PostMedia, MediaPreview } from "./media";
+import { Proofreader } from "./proofreader";
 import { autosave } from "./actions";
 
 function ongoing(p: Post) {
@@ -89,6 +90,7 @@ export function Editor({ post, close }: { post?: Post; close?: () => void }) {
             {postLength(channel, text)} / {POST_LIMITS[channel].length}
           </p>
         </div>
+        <Proofreader text={text} onApply={(text) => update({ text })} />
         <PostMedia content={c} update={update} uploading={uploading} onBusy={setUploading} />
         {image && (
           <label className={row}>
@@ -123,6 +125,13 @@ export function Editor({ post, close }: { post?: Post; close?: () => void }) {
               value={c.thread?.poll ?? ""}
               onChange={(e) => option({ poll: e.target.value })}
             />
+            <label className={row}>
+              <input type="checkbox" checked={!!c.thread?.approveReplies} onChange={(e) => option({ approveReplies: e.target.checked })} />
+              답글을 승인한 뒤 공개
+            </label>
+            {c.thread?.approveReplies && !ready?.scopes.includes("threads_manage_replies") && (
+              <p className={muted}>모락에서 승인하려면 웹훅을 설정하고 스레드 계정을 다시 연결해 주세요.</p>
+            )}
             <label className={row}>
               <input type="checkbox" checked={!!c.thread?.ghost} onChange={(e) => option({ ghost: e.target.checked })} />
               24시간 후 사라지는 고스트 글
@@ -256,6 +265,7 @@ function Preview({ p }: { p: Post }) {
             p.thread.topic,
             p.thread.poll?.split("\n").join(" / "),
             p.thread.ghost && "고스트",
+            p.thread.approveReplies && "답글 승인",
             p.thread.story && "스토리 공유",
             p.thread.spoiler && "스포일러",
           ]
@@ -310,10 +320,15 @@ function DraftCard({ p, edit }: { p: Post; edit: () => void }) {
                   </>
                 ) : (
                   <>
-                    <p>현재 초안 내용만 7일 동안 공유됩니다. 링크가 있는 사람은 누구나 의견을 남길 수 있습니다.</p>
-                    <Action op="미리보기 공유" data={data}>
-                      공개 링크 만들기
-                    </Action>
+                    <Form op="미리보기 공유" data={data} button="공개 링크 만들기">
+                      <p>지금 본문을 7일간 공유합니다. 링크가 있는 사람은 누구나 읽고 의견을 남길 수 있습니다.</p>
+                      {(p.image || p.video) && (
+                        <label className={row}>
+                          <input type="checkbox" name="attachments" />
+                          {p.video ? "동영상도 공유" : "이미지와 대체 텍스트도 공유"}
+                        </label>
+                      )}
+                    </Form>
                   </>
                 )}
               </div>

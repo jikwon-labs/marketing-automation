@@ -36,6 +36,15 @@ function fake() {
   vi.stubGlobal("fetch", fetch);
   return fetch;
 }
+test("답글 승인은 선택한 스레드 게시물에만 요청한다", async () => {
+  for (const approveReplies of [false, true]) {
+    const fetch = fake().mockResolvedValueOnce(Response.json({ id: "posted" }))
+      .mockResolvedValueOnce(Response.json({ id: "posted" }));
+    await publish(a, "access", { ...p, thread: { approveReplies } });
+    expect(fetch.mock.calls[0][1].body.get("enable_reply_approvals")).toBe(approveReplies ? "true" : null);
+  }
+});
+
 test("게시 응답이 끊기면 재시도하지 않는다", async () => {
   const fetch = fake().mockRejectedValueOnce(new Error("timeout"));
   expect(await publish(a, "access", p)).toMatchObject({ status: "확인 불가", retryable: false });

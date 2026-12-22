@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/supabase/server";
 import { db, access, studio, save, activity, type Tx } from "@/lib/db";
 import {
   channels,
+  clearDelivery,
   projectSource,
   cadenceSource,
   topics,
@@ -41,6 +42,7 @@ const content = z.object({
     .object({
       topic: z.string().trim().max(50).optional(),
       poll: z.string().max(400).optional(),
+      approveReplies: z.boolean().optional(),
       ghost: z.boolean().optional(),
       story: z.boolean().optional(),
       spoiler: z.boolean().optional(),
@@ -204,9 +206,8 @@ export async function change(id: string, version: number, op: string, form: Form
               ),
             );
         }
-        Object.assign(p, c, { images: c.images, video: c.video, container: undefined, containerAt: undefined });
-        p.retryAt = undefined;
-        p.attempts = 0;
+        Object.assign(p, c, { images: c.images, video: c.video, thread: c.thread });
+        clearDelivery(p);
         if (op === "초안 저장") {
           p.status = "초안";
           next = "drafts";
@@ -290,7 +291,11 @@ export async function change(id: string, version: number, op: string, form: Form
             owner();
             const p = draft();
             await sql`delete from private.preview where brand=${id} and post=${key}`;
-            await sql`insert into private.preview(brand,post,body) values(${id},${key},${p.text})`;
+            const media = form.has("attachments")
+              ? { images: p.images?.length ? p.images : p.image ? [{ image: p.image, alt: p.alt }] : [], video: p.video }
+              : null;
+            await sql`insert into private.preview(brand,post,body,media)
+              values(${id},${key},${p.text},${JSON.stringify(media)}::text::jsonb)`;
             break;
           }
           case "공유 중지":
@@ -346,7 +351,7 @@ export async function change(id: string, version: number, op: string, form: Form
           case "예약 취소":
             ensure(post && ["예약", "직접 하기", "실패"].includes(post.status));
             post.status = "초안";
-            post.error = undefined;
+            clearDelivery(post);
             break;
           case "게시 확인":
           case "미게시 확인": {
@@ -356,7 +361,10 @@ export async function change(id: string, version: number, op: string, form: Form
             if (post.status === "게시됨") {
               post.published = new Date().toISOString();
               post.author = user;
-            } else delete post.remote;
+            } else {
+              delete post.remote;
+              clearDelivery(post);
+            }
             break;
           }
           case "수치 기록": {
@@ -468,10 +476,11 @@ export async function change(id: string, version: number, op: string, form: Form
             const prov = provider();
             await sql`delete from private.connection where brand=${id} and provider=${prov}`;
             delete s.dashboard[prov];
+            delete s.ages?.[prov];
             delete s.audience[prov];
             delete s.auto[prov];
             if (prov === "instagram") delete s.rule;
-            for (const p of s.posts) if (providerOf(p.channel) === prov && p.status === "예약") delete p.account;
+            for (const p of s.posts) if (providerOf(p.channel) === prov && p.status === "예약") clearDelivery(p);
             break;
           }
           case "자동 발행": {
@@ -506,6 +515,9 @@ export async function change(id: string, version: number, op: string, form: Form
             break;
           }
           case "링크 삭제":
+            await sql`select 1 from private.tracking where brand=${id} and id=${key} for update`;
+            ensure(!(await sql`select 1 from private.revenue where brand=${id} and link=${key} limit 1`).length,
+              "서버에서 확인한 결제나 환불 내역이 있는 링크는 삭제할 수 없습니다.");
             await sql`delete from private.tracking where brand=${id} and id=${key}`;
             break;
           case "피드 추가":

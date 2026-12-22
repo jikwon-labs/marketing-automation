@@ -397,3 +397,75 @@ test("여러 이미지의 순서와 설명은 임시저장과 초안 편집 뒤�
   await page.reload();
   await expect(page.getByRole("img", { name: "처음", exact: true })).toBeVisible();
 });
+
+test("검수와 연결 설정을 확인하고 공유를 중지하면 첨부도 닫힌다", async ({ page, request }, info) => {
+  test.setTimeout(90000);
+  await login(page);
+  await addProject(page, "통합 화면 시험");
+  const root = page.url();
+  const shot = async (name: string) => {
+    await page.evaluate(() => document.fonts.ready.then(() => true));
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), name).toBe(false);
+    await page.screenshot({ path: info.outputPath(name + ".png"), fullPage: true });
+  };
+  await page.goto(root + "?view=write");
+  const text = page.getByLabel("콘텐츠 내용");
+  await text.fill("제품을 제공받아 써 봤습니다.");
+  await page.getByRole("button", { name: "맞춤법·광고 표시 검수" }).click();
+  await expect(page.getByText(/원문 · 제품/)).toBeVisible();
+  await shot("write");
+  await page.getByRole("button", { name: "이 제안 적용" }).first().click();
+  await expect(text).toHaveValue("[광고] 제품을 제공받아 써 봤습니다.");
+  const buffer = await page.screenshot({ clip: { x: 0, y: 0, width: 80, height: 80 } });
+  await page.locator('input[type="file"][accept*="image"]').first().setInputFiles(
+    ["a", "b"].map((name) => ({ name: name + ".png", mimeType: "image/png", buffer })),
+  );
+  await page.getByLabel("1번째 이미지 대체 텍스트").fill("앞면");
+  await page.getByLabel("2번째 이미지 대체 텍스트").fill("뒷면");
+  await page.getByRole("button", { name: "초안 저장" }).click();
+  await expect(page).toHaveURL(/view=drafts/);
+  await page.locator("summary").filter({ hasText: "미리보기 공유" }).click();
+  await page.getByLabel("이미지와 대체 텍스트도 공유").check();
+  await page.getByRole("button", { name: "공개 링크 만들기" }).click();
+  const url = await page.getByText("공유한 본문 보기").getAttribute("href");
+  expect((await request.get(url! + "/media/0")).headers()["content-type"]).toBe("image/jpeg");
+  expect((await request.get(url! + "/media/1")).status()).toBe(200);
+  expect((await request.get(url! + "/media/2")).status()).toBe(404);
+  await page.getByRole("button", { name: "공유 중지" }).click();
+  await expect(page.getByText("공개 링크 만들기")).toBeVisible();
+  expect((await request.get(url! + "/media/0")).status()).toBe(404);
+  for (const [view, label] of Object.entries({
+    materials: "서비스 페이지 읽기", links: "서버 확인 매출", threads: "팔로워 연령대",
+    instagram: "팔로워 연령대", advice: "기능 이해 중심", inbox: "스레드 답글 승인 대기열", campaigns: "Meta 광고 계정",
+  })) {
+    await page.goto(root + "?view=" + view);
+    await expect(page.getByText(label).first()).toBeVisible();
+    if (view === "inbox") await page.getByText(label).click();
+    if (view === "campaigns") await expect(page.getByText("광고 설정을 확인하고 있습니다.")).toHaveCount(0);
+    await shot(view);
+  }
+});
+
+if (process.env.E2E_VIDEO_FILE) {
+  test("비공개 MP4를 직접 올리고 공유를 중지하면 재생 주소도 닫힌다", async ({ page, request }) => {
+    await login(page);
+    await addProject(page, "동영상 시험");
+    await page.goto(page.url() + "?view=write");
+    await page.getByLabel("콘텐츠 내용").fill("동영상 첨부 시험");
+    await page.locator('input[accept="video/mp4"]').setInputFiles(process.env.E2E_VIDEO_FILE!);
+    await expect(page.locator("video")).toBeVisible({ timeout: 15000 });
+    await expect.poll(() => page.locator("video").evaluate((v) => (v as HTMLVideoElement).duration)).toBeGreaterThan(3);
+    await page.getByRole("button", { name: "초안 저장" }).click();
+    await expect(page).toHaveURL(/view=drafts/);
+    await page.locator("summary").filter({ hasText: "미리보기 공유" }).click();
+    await page.getByLabel("동영상도 공유").check();
+    await page.getByRole("button", { name: "공개 링크 만들기" }).click();
+    const url = await page.getByText("공유한 본문 보기").getAttribute("href");
+    const part = await request.get(url + "/media/video", { headers: { Range: "bytes=0-31" } });
+    expect(part.status()).toBe(206);
+    expect((await part.body()).length).toBe(32);
+    await page.getByRole("button", { name: "공유 중지" }).click();
+    await expect(page.getByText("공개 링크 만들기")).toBeVisible();
+    expect((await request.get(url + "/media/video")).status()).toBe(404);
+  });
+}

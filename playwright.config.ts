@@ -10,10 +10,9 @@ export default defineConfig({
   testDir: "e2e",
   use: { baseURL, channel: "chrome", trace: "retain-on-failure" },
   webServer: {
-    command: "pnpm exec next start -H 127.0.0.1 -p " + port,
+    command: "node scripts/test-server.mjs " + port,
     url: baseURL + "/login",
     reuseExistingServer: false,
-    env: { DEMO_PAGES: "1" },
   },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },

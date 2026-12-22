@@ -65,6 +65,25 @@ describe.runIf(process.env.TEST_LOCAL_DB === "1")("예약과 생성 작업", () 
     await pool?.end();
   });
 
+  test("워커가 다시 실행돼도 동영상 컨테이너는 한 번만 만들고 응답 유실 시 재게시하지 않는다", async () => {
+    state.posts.push({ ...post(), video: crypto.randomUUID() });
+    await write(id, state);
+    vi.mocked(publish).mockResolvedValueOnce({ status: "예약", container: "box" })
+      .mockResolvedValueOnce({ status: "확인 불가" });
+    await Promise.all([runProject(id), runProject(id)]);
+    const { s } = await read(id);
+    expect(s.posts[0]).toMatchObject({ status: "예약", container: "box", attempts: 0 });
+    expect(s.posts[0].retryAt).toBeGreaterThan(Date.now());
+    expect(publish).toHaveBeenCalledTimes(1);
+    delete s.posts[0].retryAt;
+    await write(id, s);
+    await Promise.all([runProject(id), runProject(id)]);
+    await runProject(id);
+    expect(publish).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(publish).mock.calls[1][2].container).toBe("box");
+    expect((await read(id)).s.posts[0].status).toBe("확인 불가");
+  });
+
   test("갱신 지연은 예약을 유지하며 계정을 끊지 않는다", async () => {
     state.posts.push(post());
     await write(id, state);
