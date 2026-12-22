@@ -66,8 +66,10 @@ export async function loadSpace(id: string, user: string) {
         resolved: boolean;
         outcome: string | null;
         blocked: boolean;
+        sent: string | null;
       }[]
     >`select id,provider,kind,sender,body,reply,category,created::text,resolved,
+ (select outcome from private.reply_attempt a where a.remote=i.remote and a.provider=i.provider and a.event=i.event and a.operation='send') sent,
  (select outcome from private.private_reply p where p.remote=i.remote and p.event=i.event) outcome,
  exists(select 1 from private.opt_out o where o.remote=i.remote and o.sender_id=i.sender_id) blocked
  from private.inbox i where brand=${id} order by resolved,category in ('질문','구매 신호','불만') desc,created desc limit 150`;
