@@ -3,8 +3,9 @@ create table private.video (
   brand uuid not null references public.brand on delete cascade,
   path text unique not null,
   bytes bigint not null check(bytes > 0),
-  duration double precision not null check(duration > 0),
+  duration double precision check(duration > 0),
   ready boolean not null default false,
+  check(not ready or duration is not null),
   created timestamptz not null default now()
 );
 create index video_brand on private.video(brand);
